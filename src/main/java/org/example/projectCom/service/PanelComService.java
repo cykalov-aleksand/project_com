@@ -7,19 +7,20 @@ import org.example.projectCom.dto.com_port.ExchangeStatus;
 import org.example.projectCom.dto.com_port.PanelExchangeResult;
 import org.example.projectCom.dto.enum_panels.PanelNameOption;
 import org.example.projectCom.port.PortService;
+import org.example.projectCom.port.TransportRouter;
 import org.example.projectCom.service.panelService.cacheServicePanel.PanelServiceCache;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-
 @Service
 @RequiredArgsConstructor
 public class PanelComService {
 
     private final PanelServiceCache panelServiceCache;
-    private final PortService portService;
+    private final TransportRouter transportRouter;
+
 
     /**
      * ЗАГЛУШКА: используется только для массового теста (requestObject),
@@ -110,7 +111,8 @@ public class PanelComService {
 
             try {
                 // .join() ждёт реальный ответ от порта
-                PanelExchangeResult result = portService.writePanelAsync(idToSend, payload).join();
+                PanelExchangeResult result = transportRouter.current().writePanelAsync(idToSend, payload).join();
+
 
                 if (result.status() == ExchangeStatus.DELIVERED) {
                     logText.append(target.getNameElement().getDisplayName()).append(" OK; ");
@@ -124,6 +126,8 @@ public class PanelComService {
                         .append(" исключение: ").append(e.getMessage()).append("; ");
                 allOk = false;
             }
+
+
         }
 
         if (allOk) {
@@ -216,7 +220,7 @@ public class PanelComService {
             System.err.println("Отправка: " + target.getNameElement().getDisplayName() + " (ID=" + idToSend + ") -> " + Arrays.toString(payload));
 
             try {
-                PanelExchangeResult result = portService.writePanelAsync(idToSend, payload).join();
+                PanelExchangeResult result = transportRouter.current().writePanelAsync(idToSend, payload).join();
                 if (result.status() == ExchangeStatus.DELIVERED) {
                     logText.append(target.getNameElement().getDisplayName()).append(" OK; ");
                 } else {
@@ -229,6 +233,7 @@ public class PanelComService {
                         .append(" исключение: ").append(e.getMessage()).append("; ");
                 allOk = false;
             }
+
         }
 
         return allOk

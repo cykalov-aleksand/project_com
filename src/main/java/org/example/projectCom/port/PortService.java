@@ -4,6 +4,7 @@ import com.fazecast.jSerialComm.SerialPort;
 import lombok.RequiredArgsConstructor;
 import org.example.projectCom.dto.com_port.ExchangeStatus;
 import org.example.projectCom.dto.com_port.PanelExchangeResult;
+import org.example.projectCom.service.FrameEcho;
 import org.example.projectCom.service.errors.SerialPortException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -15,9 +16,10 @@ import java.util.Map;
 import java.util.concurrent.*;
 
 
+
 @Service
 @RequiredArgsConstructor
-public class PortService {
+public class PortService implements PanelTransport{
     private static final Logger log = LoggerFactory.getLogger(PortService.class);
     private static final int MAX_ATTEMPTS = 3;
     private static final Duration PER_EXCHANGE_TIMEOUT = Duration.ofSeconds(5);
@@ -69,7 +71,7 @@ public class PortService {
             try {
                 byte[] response = worker.sendAndAwait(port, request, PER_EXCHANGE_TIMEOUT, responseLength);
 
-                if (echoMatches(request, response)) {
+                if (FrameEcho.matches(request, response)) {
                     log.info("Панель {}: доставка подтверждена (попытка {})", panelId, attempt);
                     return PanelExchangeResult.delivered(panelId, request, response);
                 }
@@ -90,12 +92,7 @@ public class PortService {
                 "Ответ не получен за " + MAX_ATTEMPTS + " попыток");
     }
 
-    private boolean echoMatches(byte[] request, byte[] response) {
-        if (response == null || response.length < 6 || request.length < 6) return false;
-        return Arrays.equals(
-                Arrays.copyOfRange(request, 0, 6),
-                Arrays.copyOfRange(response, 0, 6));
-    }
+
 
     // Простой метод для контроллера: получить статус по ID панели
     public String getStatus(Long panelId) {

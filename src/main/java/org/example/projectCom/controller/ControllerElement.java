@@ -62,7 +62,6 @@ public class ControllerElement {
                 : panelService.findByName(search);
         if (principal != null) {
             AgentStatusService.AgentStatus status = agentStatusService.getStatus(principal.getName());
-            System.err.println(status.toString());
             model.addAttribute("agentStatus", status);
             model.addAttribute("currentUser", principal.getName());
         } else {

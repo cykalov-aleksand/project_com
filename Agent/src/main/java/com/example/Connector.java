@@ -2,14 +2,17 @@ package com.example;
 
 import com.fazecast.jSerialComm.SerialPort;
 
+import java.io.ByteArrayOutputStream;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.WebSocket;
 import java.nio.charset.StandardCharsets;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.CompletionStage;
+import java.util.HexFormat;
+import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 
 public class Connector {
@@ -25,6 +28,11 @@ public class Connector {
     private volatile SerialPort port = null;
     private final AtomicBoolean authOk = new AtomicBoolean(false);
     private volatile CompletableFuture<Void> closed = new CompletableFuture<>();
+    private volatile BlockingQueue<byte[]> serialQueue = null;
+
+    // ← НОВОЕ: парсеры полей JSON (структура фиксированная, Jackson не нужен)
+    private static final Pattern FIELD =
+            Pattern.compile("\"(\\w+)\"\\s*:\\s*\"([^\"]*)\"");
 
     public Connector(String url, String token, String portName, int baud, Consumer<String> logConsumer) {
         this.url = url;
@@ -99,6 +107,7 @@ public class Connector {
         return p;
     }
 
+
     private void serialReadLoop() {
         byte[] buf = new byte[1024];
         SerialPort p = port;
@@ -106,14 +115,17 @@ public class Connector {
             int n = p.readBytes(buf, buf.length);
             if (n <= 0) continue;
             if (!authOk.get()) continue;
-            WebSocket w = ws;
-            if (w != null) {
-                String text = new String(buf, 0, n, StandardCharsets.UTF_8);
-                log(">>> Ответ порта: " + text.trim());
-                w.sendText(text, true);
+
+            byte[] chunk = java.util.Arrays.copyOfRange(buf, 0, n);
+            BlockingQueue<byte[]> q = serialQueue;
+            if (q != null) {
+                q.offer(chunk);                       // байты ждут своего обмена
+            } else {
+                log(">>> Данные порта без активного запроса: " + HexFormat.of().formatHex(chunk));
             }
         }
     }
+
 
     private void connect() {
         HttpClient.newHttpClient()
@@ -142,17 +154,16 @@ public class Connector {
                 if (msg.startsWith("AUTH_OK:")) {
                     authOk.set(true);
                     log("Авторизация пройдена: " + msg);
+                } else if (msg.contains("\"type\":\"exchange\"")) {
+                    handleExchangeMessage(msg);              // ← наша ветка протокола обмена
                 } else {
+                    // старое поведение: обычный текст (тестовая ручка /api/agent/send)
                     log("<<< Команда с сервера: " + msg);
                     if (isSimulator()) {
-                        // эхо: возвращаем ту же строку с небольшой задержкой
                         Thread.ofVirtual().start(() -> {
                             try { Thread.sleep(200); } catch (InterruptedException ignored) { }
                             WebSocket sock = ws;
-                            if (sock != null && running) {
-                                log(">>> Ответ (имитатор): " + msg);
-                                sock.sendText(msg, true);
-                            }
+                            if (sock != null && running) sock.sendText(msg, true);
                         });
                     } else {
                         writeToSerial(msg);
@@ -162,7 +173,6 @@ public class Connector {
             w.request(1);
             return null;
         }
-
         @Override
         public CompletionStage<?> onClose(WebSocket w, int code, String reason) {
             log("Соединение закрыто: " + code + " " + reason);
@@ -175,6 +185,97 @@ public class Connector {
             log("Ошибка WebSocket: " + error.getMessage());
             closed.complete(null);
         }
+    }
+    private void handleExchangeMessage(String json) {
+        String requestId = extractField(json, "requestId");
+        String frameHex = extractField(json, "frameHex");
+
+        if (requestId == null || frameHex == null || frameHex.length() % 2 != 0) {
+            log("Некорректное сообщение обмена: " + json);
+            return;
+        }
+
+        byte[] frame;
+        try {
+            frame = HexFormat.of().parseHex(frameHex);
+        } catch (IllegalArgumentException e) {
+            log("Не удалось разобрать frameHex: " + e.getMessage());
+            return;
+        }
+
+        log("<<< Запрос обмена " + requestId + " (" + frame.length + " байт): " + frameHex);
+
+        // Виртуальный поток, чтобы не блокировать чтение сообщений
+        Thread.ofVirtual().name("exchange-" + requestId).start(() -> {
+            try {
+                byte[] response;
+                if (isSimulator()) {
+                    Thread.sleep(200);
+                    response = frame;                 // эхо: вернём тот же кадр
+                    log(">>> Эхо (имитатор): " + requestId);
+                } else {
+                    response = serialExchange(frame);
+                }
+                sendResponse(requestId, response);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            } catch (Exception e) {
+                log("Ошибка обмена " + requestId + ": " + e.getMessage());
+                sendResponse(requestId, new byte[0]); // пустой ответ = обмен не удался
+            }
+        });
+    }
+
+    // ← НОВОЕ: записать кадр в COM и собрать ответ
+    private byte[] serialExchange(byte[] frame) throws InterruptedException {
+        BlockingQueue<byte[]> q = new LinkedBlockingQueue<>();
+        serialQueue = q;
+        try {
+            SerialPort p = port;
+            if (p == null || !p.isOpen()) return new byte[0];
+
+            p.writeBytes(frame, frame.length);
+            log(">>> Записано в порт: " + HexFormat.of().formatHex(frame));
+
+            return readResponse(q, frame.length);
+        } finally {
+            serialQueue = null;
+        }
+    }
+
+    // ← НОВОЕ: собираем ответ до длины запроса, ждём хвост, таймаут 3 сек
+    private byte[] readResponse(BlockingQueue<byte[]> q, int frameLength) throws InterruptedException {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        long deadline = System.currentTimeMillis() + 3000;
+        int silence = 0;
+
+        while (System.currentTimeMillis() < deadline) {
+            byte[] chunk = q.poll(50, TimeUnit.MILLISECONDS);
+            if (chunk == null) {
+                if (out.size() > 0) {
+                    silence += 50;
+                    if (silence >= 200) break;   // 200 мс без новых байтов — ответ окончен
+                }
+                continue;
+            }
+            out.writeBytes(chunk);
+            silence = 0;
+        }
+        return out.toByteArray();
+    }
+    // ← НОВОЕ: ответ серверу в формате протокола
+    private void sendResponse(String requestId, byte[] response) {
+        String json = "{\"type\":\"response\",\"requestId\":\"" + requestId
+                + "\",\"responseHex\":\"" + HexFormat.of().formatHex(response) + "\"}";
+        log(">>> Ответ серверу (" + response.length + " байт)");
+        WebSocket w = ws;
+        if (w != null) w.sendText(json, true);
+    }
+
+    // ← НОВОЕ: простое извлечение поля из JSON без библиотек
+    private static String extractField(String json, String name) {
+        Matcher m = Pattern.compile("\"" + name + "\"\\s*:\\s*\"([^\"]*)\"").matcher(json);
+        return m.find() ? m.group(1) : null;
     }
 
     private void writeToSerial(String message) {
