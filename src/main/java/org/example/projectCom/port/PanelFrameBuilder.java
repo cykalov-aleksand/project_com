@@ -4,7 +4,6 @@ import org.springframework.stereotype.Component;
 
 import java.util.Arrays;
 
-
 @Component
 public class PanelFrameBuilder {
     private static final int HEADER_LEN = 6;
