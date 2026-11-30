@@ -1,6 +1,6 @@
 package org.example.projectCom.service.panelService;
 
-import org.example.projectCom.dto.EquipmentObjectDto;
+import org.example.projectCom.dto.dto_model.EquipmentObjectDto;
 import org.example.projectCom.mapper.ObjectMapperDto;
 import org.example.projectCom.model.EquipmentObject;
 import org.example.projectCom.repository.ObjectRepository;

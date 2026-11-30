@@ -1,7 +1,7 @@
 package org.example.projectCom.service.panelService.cacheServicePanel;
 
 import lombok.RequiredArgsConstructor;
-import org.example.projectCom.dto.PanelDto;
+import org.example.projectCom.dto.dto_model.PanelDto;
 import org.example.projectCom.dto.enum_panels.OutputOption;
 import org.example.projectCom.model.Panels;
 import org.example.projectCom.service.OutputUtils;

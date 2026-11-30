@@ -1,4 +1,4 @@
-package org.example.projectCom.port;
+package org.example.projectCom.service.sendingReceivingCOM;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
@@ -15,9 +15,7 @@ public class TransportRouter {
     private String mode; // local | agent
 
     public PanelTransport current() {
-        System.err.println("TransportRouter: mode=" + mode + " -> "
-                + (mode.equals("agent") ? "AGENT" : "LOCAL"));
-        return switch (mode) {
+       return switch (mode) {
             case "agent" -> agentTransport;
             default -> localTransport;
         };

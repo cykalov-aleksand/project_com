@@ -1,9 +1,10 @@
 package org.example.projectCom.service;
 
 
-import org.example.projectCom.port.AgentTransport;
-import org.example.projectCom.port.agent.AgentSessionRegistry;
+import org.example.projectCom.service.sendingReceivingCOM.AgentTransport;
+import org.example.projectCom.service.sendingReceivingCOM.utilite.AgentSessionRegistry;
 import org.example.projectCom.service.panelService.AgentStatusService;
+import org.example.projectCom.service.tockenService.AgentTokenService;
 import org.jspecify.annotations.NonNull;
 import org.springframework.stereotype.Component;
 import org.springframework.web.socket.CloseStatus;

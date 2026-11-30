@@ -1,7 +1,7 @@
 package org.example.projectCom.mapper;
 
 
-import org.example.projectCom.dto.PanelDto;
+import org.example.projectCom.dto.dto_model.PanelDto;
 import org.example.projectCom.model.Panels;
 import org.springframework.stereotype.Component;
 

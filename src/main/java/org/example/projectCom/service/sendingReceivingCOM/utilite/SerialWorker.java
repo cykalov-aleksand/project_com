@@ -1,4 +1,4 @@
-package org.example.projectCom.port;
+package org.example.projectCom.service.sendingReceivingCOM.utilite;
 
 import com.fazecast.jSerialComm.SerialPort;
 import org.example.projectCom.service.errors.SerialPortException;

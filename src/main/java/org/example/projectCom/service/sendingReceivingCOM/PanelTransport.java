@@ -1,4 +1,4 @@
-package org.example.projectCom.port;
+package org.example.projectCom.service.sendingReceivingCOM;
 
 import org.example.projectCom.dto.com_port.PanelExchangeResult;
 

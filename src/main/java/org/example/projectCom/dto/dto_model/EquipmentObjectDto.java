@@ -1,4 +1,4 @@
-package org.example.projectCom.dto;
+package org.example.projectCom.dto.dto_model;
 
 import lombok.Data;
 

@@ -1,6 +1,6 @@
 package org.example.projectCom.mapper;
 
-import org.example.projectCom.dto.EquipmentObjectDto;
+import org.example.projectCom.dto.dto_model.EquipmentObjectDto;
 import org.example.projectCom.model.EquipmentObject;
 import org.springframework.stereotype.Component;
 

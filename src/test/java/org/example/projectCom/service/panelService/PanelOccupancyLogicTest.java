@@ -1,11 +1,10 @@
 package org.example.projectCom.service.panelService;
 
-import org.example.projectCom.dto.PanelDto;
+import org.example.projectCom.dto.dto_model.PanelDto;
 import org.example.projectCom.dto.enum_panels.OutputOption;
 import org.example.projectCom.dto.enum_panels.PanelNameOption;
 import org.example.projectCom.model.Panels;
 import org.example.projectCom.service.OutputUtils;
-import org.example.projectCom.service.panelService.PanelOccupancyLogic;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;

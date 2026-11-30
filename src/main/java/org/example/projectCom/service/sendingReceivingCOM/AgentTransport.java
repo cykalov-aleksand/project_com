@@ -1,10 +1,11 @@
-package org.example.projectCom.port;
+package org.example.projectCom.service.sendingReceivingCOM;
 
 import lombok.RequiredArgsConstructor;
 import org.example.projectCom.dto.com_port.ExchangeStatus;
 import org.example.projectCom.dto.com_port.PanelExchangeResult;
-import org.example.projectCom.port.agent.AgentSessionRegistry;
-import org.example.projectCom.service.FrameEcho;
+import org.example.projectCom.dto.com_port.PanelFrameBuilder;
+import org.example.projectCom.service.sendingReceivingCOM.utilite.AgentSessionRegistry;
+import org.example.projectCom.service.sendingReceivingCOM.utilite.FrameEcho;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.security.core.context.SecurityContextHolder;

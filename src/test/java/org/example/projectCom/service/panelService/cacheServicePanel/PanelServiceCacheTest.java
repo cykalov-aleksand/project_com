@@ -1,6 +1,6 @@
 package org.example.projectCom.service.panelService.cacheServicePanel;
 
-import org.example.projectCom.dto.PanelDto;
+import org.example.projectCom.dto.dto_model.PanelDto;
 import org.example.projectCom.model.EquipmentObject;
 import org.example.projectCom.model.Panels;
 import org.example.projectCom.service.panelService.service.PanelsService;

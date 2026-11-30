@@ -1,17 +1,19 @@
-package org.example.projectCom.port;
+package org.example.projectCom.service.sendingReceivingCOM;
 
 import com.fazecast.jSerialComm.SerialPort;
 import lombok.RequiredArgsConstructor;
 import org.example.projectCom.dto.com_port.ExchangeStatus;
 import org.example.projectCom.dto.com_port.PanelExchangeResult;
-import org.example.projectCom.service.FrameEcho;
+import org.example.projectCom.dto.com_port.PanelFrameBuilder;
+import org.example.projectCom.service.SerialPortService;
+import org.example.projectCom.service.sendingReceivingCOM.utilite.SerialWorker;
+import org.example.projectCom.service.sendingReceivingCOM.utilite.FrameEcho;
 import org.example.projectCom.service.errors.SerialPortException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import java.time.Duration;
-import java.util.Arrays;
 import java.util.Map;
 import java.util.concurrent.*;
 
@@ -19,7 +21,7 @@ import java.util.concurrent.*;
 
 @Service
 @RequiredArgsConstructor
-public class PortService implements PanelTransport{
+public class PortService implements PanelTransport {
     private static final Logger log = LoggerFactory.getLogger(PortService.class);
     private static final int MAX_ATTEMPTS = 3;
     private static final Duration PER_EXCHANGE_TIMEOUT = Duration.ofSeconds(5);
@@ -95,7 +97,8 @@ public class PortService implements PanelTransport{
 
 
     // Простой метод для контроллера: получить статус по ID панели
-    public String getStatus(Long panelId) {
+    public String getStatus(Long panelId)
+    {
         return lastStatus.getOrDefault(panelId, "Ожидание");
     }
 

@@ -1,4 +1,4 @@
-package org.example.projectCom.port;
+package org.example.projectCom.service;
 
 
 import com.fazecast.jSerialComm.SerialPort;

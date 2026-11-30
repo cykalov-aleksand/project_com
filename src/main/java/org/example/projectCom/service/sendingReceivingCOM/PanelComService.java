@@ -1,13 +1,12 @@
-package org.example.projectCom.service;
+package org.example.projectCom.service.sendingReceivingCOM;
 
 import lombok.RequiredArgsConstructor;
-import org.example.projectCom.dto.PanelDto;
+import org.example.projectCom.dto.dto_model.PanelDto;
 import org.example.projectCom.dto.PanelTestResult;
 import org.example.projectCom.dto.com_port.ExchangeStatus;
 import org.example.projectCom.dto.com_port.PanelExchangeResult;
 import org.example.projectCom.dto.enum_panels.PanelNameOption;
-import org.example.projectCom.port.PortService;
-import org.example.projectCom.port.TransportRouter;
+import org.example.projectCom.service.OutputUtils;
 import org.example.projectCom.service.panelService.cacheServicePanel.PanelServiceCache;
 import org.springframework.stereotype.Service;
 

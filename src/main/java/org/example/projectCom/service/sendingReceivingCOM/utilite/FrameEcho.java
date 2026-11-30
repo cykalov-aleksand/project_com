@@ -1,4 +1,4 @@
-package org.example.projectCom.service;
+package org.example.projectCom.service.sendingReceivingCOM.utilite;
 
 import java.util.Arrays;
 

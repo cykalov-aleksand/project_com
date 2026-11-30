@@ -1,4 +1,4 @@
-package org.example.projectCom.port;
+package org.example.projectCom.dto.com_port;
 
 import org.springframework.stereotype.Component;
 
