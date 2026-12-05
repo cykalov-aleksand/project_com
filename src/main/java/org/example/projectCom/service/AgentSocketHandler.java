@@ -1,11 +1,14 @@
 package org.example.projectCom.service;
 
 
+
 import org.example.projectCom.service.sendingReceivingCOM.AgentTransport;
 import org.example.projectCom.service.sendingReceivingCOM.utilite.AgentSessionRegistry;
 import org.example.projectCom.service.panelService.AgentStatusService;
 import org.example.projectCom.service.tockenService.AgentTokenService;
 import org.jspecify.annotations.NonNull;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.socket.CloseStatus;
 import org.springframework.web.socket.TextMessage;
@@ -16,20 +19,16 @@ import tools.jackson.databind.ObjectMapper;
 
 import java.io.IOException;
 import java.util.HexFormat;
-import java.util.Map;
 import java.util.Optional;
-import java.util.concurrent.ConcurrentHashMap;
 
 @Component
 public class AgentSocketHandler extends TextWebSocketHandler {
-
+private static final Logger logger= LoggerFactory.getLogger(AgentSocketHandler.class);
     private final AgentTokenService tokenService;
     private final AgentStatusService agentStatusService;
-    private final AgentSessionRegistry registry;   // ← вместо своей карты
-    private final AgentTransport agentTransport;   // ← новьё: маршрут ответов
+    private final AgentSessionRegistry registry;
+    private final AgentTransport agentTransport;
     private final ObjectMapper mapper;
-    // username -> активное соединение агента
-    private final Map<String, WebSocketSession> agents = new ConcurrentHashMap<>();
 
     public AgentSocketHandler(AgentTokenService tokenService,
                               AgentStatusService agentStatusService,
@@ -55,33 +54,30 @@ public class AgentSocketHandler extends TextWebSocketHandler {
             session.getAttributes().put("auth", "true");
             session.getAttributes().put("username", username);
 
-            registry.register(username, session);       // ← было: agents.put(...)
+            registry.register(username, session);
             agentStatusService.setConnected(username);
             session.sendMessage(new TextMessage("AUTH_OK:" + username));
-            System.out.println("Агент пользователя " + username + " подключён");
+            logger.info("Агент пользователя {} подключен",username);
             return;
         }
 
         String user = (String) session.getAttributes().get("username");
         String payload = message.getPayload();
-        System.out.println("От агента " + user + ": " + payload);
-
-        // НОВОЕ: разбор ответа агента на запрос обмена
-        try {
+        logger.info("От агента {}: {}",user,payload);
+          try {
             JsonNode node = mapper.readTree(payload);
-            if ("response".equals(node.path("type").asText())) {
-                String requestId = node.path("requestId").asText();
-                byte[] bytes = HexFormat.of().parseHex(node.path("responseHex").asText());
+            if ("response".equals(node.path("type").asString())) {
+                String requestId = node.path("requestId").asString();
+                byte[] bytes = HexFormat.of().parseHex(node.path("responseHex").asString());
                 agentTransport.complete(requestId, bytes);
             }
         } catch (Exception e) {
-            System.out.println("Не удалось разобрать сообщение агента: " + e.getMessage());
-        }
+              logger.error("Не удалось разобрать сообщение агента: {}",e.getMessage());
+          }
     }
 
-    // сервер шлёт команду агенту пользователя
     public boolean sendToAgent(String username, String command) {
-        WebSocketSession s = agents.get(username);
+        WebSocketSession s = registry.get(username);
         if (s == null || !s.isOpen()) return false;
         try {
             synchronized (this) {

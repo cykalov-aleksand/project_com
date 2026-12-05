@@ -16,6 +16,7 @@ import java.util.regex.Pattern;
 
 
 public class Connector {
+    public static final String LOCAL_SIM = "SIM_LOCAL";
 
     private final String url;
     private final String token;
@@ -41,10 +42,14 @@ public class Connector {
         this.baud = baud;
         this.logConsumer = logConsumer;
     }
+
     private void log(String line) {
         logConsumer.accept(line);
     }
-    public boolean isSimulator() { return portName == null; }
+
+    public boolean isRemoteSimulator() { return portName == null; }
+    public boolean isLocalSimulator()  { return LOCAL_SIM.equals(portName); }
+    public boolean isSimulator()       { return isRemoteSimulator() || isLocalSimulator(); }
 
     public void start() {
         running = true;
@@ -64,12 +69,14 @@ public class Connector {
         try {
             while (running) {
                 try {
-                    if (!isSimulator()) {
+                    if (isLocalSimulator()) {
+                        log("Режим имитатора (локальный порт): обмен идёт через виртуальный порт");
+                    } else if (isRemoteSimulator()) {
+                        log("Режим имитатора (удалённый): всё, что придёт с сервера, вернётся обратно");
+                    } else {
                         port = openPort();
                         log("Открыт порт " + portName + " @ " + baud);
                         Thread.ofVirtual().name("serial-reader").start(this::serialReadLoop);
-                    } else {
-                        log("Режим имитатора: всё, что придёт с сервера, вернётся обратно");
                     }
                     connect();
                     closed.join();
@@ -209,10 +216,12 @@ public class Connector {
         Thread.ofVirtual().name("exchange-" + requestId).start(() -> {
             try {
                 byte[] response;
-                if (isSimulator()) {
+                if (isRemoteSimulator()) {
                     Thread.sleep(200);
-                    response = frame;                 // эхо: вернём тот же кадр
-                    log(">>> Эхо (имитатор): " + requestId);
+                    response = frame;                       // эхо сразу по сети
+                    log(">>> Эхо (удалённый имитатор): " + requestId);
+                } else if (isLocalSimulator()) {
+                    response = localPortExchange(frame);
                 } else {
                     response = serialExchange(frame);
                 }
@@ -237,14 +246,14 @@ public class Connector {
             p.writeBytes(frame, frame.length);
             log(">>> Записано в порт: " + HexFormat.of().formatHex(frame));
 
-            return readResponse(q, frame.length);
+            return readResponse(q);          // ← было readResponse(q, frame.length)
         } finally {
             serialQueue = null;
         }
     }
 
     // ← НОВОЕ: собираем ответ до длины запроса, ждём хвост, таймаут 3 сек
-    private byte[] readResponse(BlockingQueue<byte[]> q, int frameLength) throws InterruptedException {
+    private byte[] readResponse(BlockingQueue<byte[]> q) throws InterruptedException {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         long deadline = System.currentTimeMillis() + 3000;
         int silence = 0;
@@ -281,5 +290,33 @@ public class Connector {
     private void writeToSerial(String message) {
         byte[] data = message.getBytes(StandardCharsets.UTF_8);
         port.writeBytes(data, data.length);
+    }
+    // Обмен через виртуальный локальный порт: тот же путь, что с реальным COM,
+// только «железо» на другом конце — эмулятор в памяти
+
+    private byte[] localPortExchange(byte[] frame) throws InterruptedException {
+        BlockingQueue<byte[]> q = new LinkedBlockingQueue<>();
+        serialQueue = q;
+        try {
+            log(">>> Записано в виртуальный порт: " + HexFormat.of().formatHex(frame));
+
+            // «устройство» на другом конце виртуального порта
+            Thread.ofVirtual().start(() -> {
+                try {
+                    Thread.sleep(150);          // имитация времени отклика устройства
+                    q.offer(emulateDevice(frame));
+                } catch (InterruptedException ignored) { }
+            });
+
+            return readResponse(q);             // сбор ответа — тот же код, что и с реального COM
+        } finally {
+            serialQueue = null;
+        }
+    }
+
+    // Поведение «устройства». Пока — эхо, как у реального контроллера.
+// Позже здесь можно отвечать по протоколу панелей: статусные байты, ACK и т.д.
+    private byte[] emulateDevice(byte[] frame) {
+        return frame;
     }
 }

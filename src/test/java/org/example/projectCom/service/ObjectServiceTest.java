@@ -1,10 +1,9 @@
-package org.example.projectCom.service.panelService;
+package org.example.projectCom.service;
 
 import org.example.projectCom.dto.dto_model.EquipmentObjectDto;
 import org.example.projectCom.mapper.ObjectMapperDto;
 import org.example.projectCom.model.EquipmentObject;
 import org.example.projectCom.repository.ObjectRepository;
-import org.example.projectCom.service.ObjectService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;

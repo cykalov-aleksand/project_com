@@ -11,7 +11,7 @@ import java.util.stream.Collectors;
 
 @Component
 public class SerialPortService {
-
+    private static final long PORT_WAIT_TIMEOUT_MS = 3000;
     private final SerialPortProperties props; // настройки из файла — только читаем
     private SerialPort currentPort;           // состояние сеанса — живёт здесь
 
@@ -28,8 +28,7 @@ public class SerialPortService {
 
     public void open(String portName) {
         close();
-        SerialPort port = waitForPort(portName);
-        currentPort = port;
+        currentPort = waitForPort(portName);
 
         currentPort.setBaudRate(props.getBaudRate());
         currentPort.setNumDataBits(props.getDataBits());
@@ -52,8 +51,9 @@ public class SerialPortService {
      * Ждёт появления порта до timeoutMs: система может ещё не завершить
      * перечисление USB-устройства на момент первого запроса.
      */
+    @SuppressWarnings("BusyWait")
     private SerialPort waitForPort(String portName) {
-        long deadline = System.currentTimeMillis() + (long) 3000;
+        long deadline = System.currentTimeMillis() + PORT_WAIT_TIMEOUT_MS;
         do {
             for (SerialPort p : SerialPort.getCommPorts()) {
                 if (p.getSystemPortName().equalsIgnoreCase(portName)) {
@@ -69,18 +69,10 @@ public class SerialPortService {
             }
         } while (true);
         throw new SerialPortException(
-                "Порт " + portName + " не найден за " + ((long) 3000 / 1000) + " с. " +
+                "Порт " + portName + " не найден за " + (PORT_WAIT_TIMEOUT_MS / 1000) + " с. " +
                         "Доступны: " + Arrays.stream(SerialPort.getCommPorts())
                         .map(SerialPort::getSystemPortName)
                         .collect(Collectors.joining(", ")));
-    }
-
-    public void openDefault() {
-        String name = props.getPortName();
-        if (name == null || name.isBlank()) {
-            throw new SerialPortException("Порт по умолчанию не настроен (serial.port-name)");
-        }
-        open(name);
     }
 
     public synchronized void close() {
@@ -98,11 +90,4 @@ public class SerialPortService {
         return currentPort != null ? currentPort.getSystemPortName() : null;
     }
 
-    private SerialPort buildPort(String portName) {
-        SerialPort port = SerialPort.getCommPort(portName);
-        if (port == null) {
-            throw new SerialPortException("Порт не найден: " + portName);
-        }
-        return port;
-    }
 }
