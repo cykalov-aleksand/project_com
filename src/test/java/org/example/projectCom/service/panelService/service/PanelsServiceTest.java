@@ -8,7 +8,6 @@ import org.example.projectCom.model.Panels;
 import org.example.projectCom.repository.ObjectRepository;
 import org.example.projectCom.repository.PanelsRepository;
 import org.example.projectCom.service.OutputUtils;
-import org.example.projectCom.service.panelService.service.PanelsService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

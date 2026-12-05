@@ -15,9 +15,6 @@ public class TransportRouter {
     private String mode; // local | agent
 
     public PanelTransport current() {
-       return switch (mode) {
-            case "agent" -> agentTransport;
-            default -> localTransport;
-        };
+        return "agent".equals(mode) ? agentTransport : localTransport;
     }
 }
