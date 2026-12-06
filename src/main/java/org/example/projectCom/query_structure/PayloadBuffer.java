@@ -10,7 +10,6 @@ import java.util.List;
 public class PayloadBuffer {
     private final MessageStructure struct;
     private final byte[] data;
-    private int cursor = 0;
 
     public PayloadBuffer(MessageStructure struct) {
         this.struct = struct;
