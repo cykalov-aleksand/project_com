@@ -29,9 +29,6 @@ public class Panels {
     @Enumerated(EnumType.STRING)
     @Column(name = "name_element", nullable = false, length = 50)
     private PanelNameOption nameElement;
-
-    @Column(name = "selected_port", length = 20)
-    private String selectedPort;
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "outputs_json", columnDefinition = "JSONB")
     private String outputsJsonString;
