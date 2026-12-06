@@ -13,11 +13,12 @@ import java.util.*;
  * Утилитный класс для упаковки/распаковки конфигураций панелей.
  * <p>
  * Форматы пакетов (индексация байтов с нуля):
- * Коммутация:   [0]=ключ панели, [1..5]=маски выходов (5 байтов)
- * Синхронизация: [0]=ключ панели, [1..2]=делитель периода (big-endian),
+ * Коммутация:   [0]=ключ панели, далее маски выходов (5 байтов)
+ * Синхронизация: [0]=ключ панели, [1..2]=делитель периода (little-endian),
  * [3..7]=маски выходов (5 байтов)
  * <p>
- * Маски хранятся в базе как hex-строка вида "0200640303030303".
+ * В базе конфигурация хранится целиком — весь пакет — в виде hex-строки
+ * (jsonb), например "0264000303030303".
  */
 public final class OutputUtils {
 
@@ -46,7 +47,7 @@ public final class OutputUtils {
 
     /**
      * Превращает массив байтов в hex-строку для хранения в jsonb.
-     * Формат: кавычки + пары hex-символов, например "0200640303030303".
+     * Формат: кавычки + пары hex-символов, например "0264000303030303".
      */
     public static String toJsonbHex(byte[] packed) {
         StringBuilder sb = new StringBuilder("\"");
@@ -56,8 +57,9 @@ public final class OutputUtils {
     }
 
     /**
-     * Собирает пакет конфигурации коммутации: ключ панели + 5 байтов масок.
-     * Обратная операция — extractSelectedOutputs(hex) с startByte=1.
+     * Собирает пакет конфигурации коммутации: ключ панели + байты масок.
+     * Обратная операция — extractSelectedOutputs(hex, PanelNameOption)
+     * для типа коммутации.
      */
     public static byte[] buildPayload(PanelNameOption panel, byte[] packed) {
         byte[] payload = new byte[packed.length + 1];
@@ -101,6 +103,8 @@ public final class OutputUtils {
      * ключ — номер байта (1-й, 2-й...), значение — список из ровно 8 ячеек.
      * Отсутствующий выход — null, поэтому чекбоксы не смещаются влево.
      * Позицию бита вычисляет из маски: 0x01→колонка 0, 0x02→колонка 1, 0x04→колонка 2...
+     * Маска каждого выхода должна содержать ровно один бит — при маске 0
+     * (или нескольких битах) позиция ячейки будет некорректной.
      */
     public static Map<Integer, List<OutputOption>> buildFixedGrid(Collection<OutputOption> options) {
         Map<Integer, List<OutputOption>> grid = new LinkedHashMap<>();
@@ -115,8 +119,8 @@ public final class OutputUtils {
 
     /**
      * Читает выбранные выходы из пакета, начиная с байта startByte.
-     * Коммутация: startByte=1 (маски после ключа),
-     * синхронизация: startByte=3 (маски после ключа и делителя).
+     * startByte — смещение поля масок в пакете; для готовых типов панелей
+     * используйте перегрузку extractSelectedOutputs(hex, PanelNameOption).
      * Пустая строка конфигурации → пустой список, а не ошибка.
      */
     public static List<OutputOption> extractSelectedOutputs(String jsonbHex, int startByte) {
@@ -136,8 +140,9 @@ public final class OutputUtils {
     }
 
     /**
-     * Читает делитель периода синхронизации из байтов 1–2 (big-endian).
-     * Пример: "020064..." → байты 00 64 → 100 → период «10 мс».
+     * Читает делитель периода синхронизации: 2 байта, little-endian
+     * (младший байт идёт первым). Пример: "026400…" → байты 64 00 → 100
+     * → период «10 мс».
      * Возвращает 0, если конфигурации нет или пакет короче ожидаемого.
      */
     public static int extractDivisor(String json) {
@@ -151,8 +156,10 @@ public final class OutputUtils {
 
     /**
      * Собирает пакет конфигурации синхронизации:
-     * [0]=ключ панели, [1..2]=делитель (big-endian), [3..7]=5 байтов масок.
-     * Обратные операции — extractDivisor(hex) и extractSelectedOutputs(hex, 3).
+     * [0]=ключ панели, [1..2]=делитель (little-endian), далее маски выходов.
+     * Раскладку байтов задаёт PanelStructure.SYNCHRONIZATION — порядок
+     * вызовов builder'а на результат не влияет.
+     * Обратные операции — extractDivisor(hex) и extractSelectedOutputs(hex, type).
      */
     public static byte[] buildSyncPayload(PanelNameOption panelKey, int divisor,
                                           List<OutputOption> selected) {
@@ -162,14 +169,23 @@ public final class OutputUtils {
                 .putUInt16("divisor", divisor)
                 .build();
     }
-
+    /**
+     * Собирает пакет конфигурации генератора: ключ типа + маски выходов.
+     * Обратная операция — extractSelectedOutputs(hex, PanelNameOption)
+     * для типа генератора.
+     */
     public static byte[] buildGeneratorPayload(PanelNameOption type, List<OutputOption> selected) {
         return new PayloadBuffer(PanelStructure.GENERATOR.structure())
                 .putKey(type.getKeyCode())
                 .putOutputs(selected)
                 .build();
     }
-
+    /**
+     * Преобразует список имён выходов (строки) в список OutputOption.
+     * Пробелы по краям игнорируются, регистр не важен.
+     * null или пустой список → пустой список;
+     * неизвестное имя → IllegalArgumentException от valueOf.
+     */
     public static List<OutputOption> parseSelectedOutputs(List<String> outputs) {
         if (outputs == null || outputs.isEmpty()) {
             return List.of();
@@ -180,11 +196,16 @@ public final class OutputUtils {
                 .map(OutputOption::valueOf)
                 .toList();
     }
-
+    /**
+     * Возвращает смещение поля масок выходов в пакете для указанного типа панели.
+     */
     public static int payloadOffset(PanelNameOption type) {
         return PanelStructure.of(type).structure().offsetOf("outputs");
     }
-
+    /**
+     * Читает выбранные выходы из пакета; смещение масок берёт из структуры
+     * указанного типа панели. Пустая строка конфигурации → пустой список.
+     */
     public static List<OutputOption> extractSelectedOutputs(String jsonbHex, PanelNameOption type) {
         return extractSelectedOutputs(jsonbHex, payloadOffset(type));
     }
