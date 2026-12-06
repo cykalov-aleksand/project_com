@@ -14,8 +14,12 @@ public class SerialWorker {
             throw new SerialPortException("Записано " + written + " из " + payload.length + " байт");
         }
 
+        port.setComPortTimeouts(
+                SerialPort.TIMEOUT_READ_BLOCKING | SerialPort.TIMEOUT_WRITE_BLOCKING,
+                (int) timeout.toMillis(),
+                (int) timeout.toMillis());
         byte[] buf = new byte[responseLength];
-        int read = port.readBytes(buf, buf.length); // блокирующее чтение до таймаута порта
+        int read = port.readBytes(buf, buf.length); // вернёт управление не позже timeout
         if (read < buf.length) {
             throw new SerialPortException("Прочитано " + read + " из " + responseLength + " байт");
         }

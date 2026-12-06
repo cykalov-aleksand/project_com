@@ -94,8 +94,6 @@ public class PortService implements PanelTransport {
                 "Ответ не получен за " + MAX_ATTEMPTS + " попыток");
     }
 
-
-
     // Простой метод для контроллера: получить статус по ID панели
     public String getStatus(Long panelId)
     {

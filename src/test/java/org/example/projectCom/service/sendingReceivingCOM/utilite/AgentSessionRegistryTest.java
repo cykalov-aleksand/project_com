@@ -1,0 +1,135 @@
+package org.example.projectCom.service.sendingReceivingCOM.utilite;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.web.socket.WebSocketSession;
+
+import java.io.IOException;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+
+@ExtendWith(MockitoExtension.class)
+class AgentSessionRegistryTest {
+
+    private static final String USER = "alex";
+
+    @Mock
+    private WebSocketSession session1;
+    @Mock private WebSocketSession session2;
+
+    private AgentSessionRegistry registry;
+
+    @BeforeEach
+    void setUp() {
+        registry = new AgentSessionRegistry();
+    }
+
+    // ---------- get ----------
+
+    @Test
+    @DisplayName("get по неизвестному пользователю: null")
+    void getUnknownUserReturnsNull() {
+        assertNull(registry.get(USER));
+    }
+
+    @Test
+    @DisplayName("register затем get: возвращает зарегистрированную сессию")
+    void registerThenGet() {
+        registry.register(USER, session1);
+
+        assertSame(session1, registry.get(USER));
+    }
+
+    // ---------- isConnected ----------
+
+    @Test
+    @DisplayName("isConnected: нет сессии — false")
+    void connectedWithoutSession() {
+        assertFalse(registry.isConnected(USER));
+    }
+
+    @Test
+    @DisplayName("isConnected: сессия открыта — true")
+    void connectedWithOpenSession() {
+        when(session1.isOpen()).thenReturn(true);
+        registry.register(USER, session1);
+
+        assertTrue(registry.isConnected(USER));
+    }
+
+    @Test
+    @DisplayName("isConnected: сессия есть, но закрыта — false")
+    void connectedWithClosedSession() {
+        when(session1.isOpen()).thenReturn(false);
+        registry.register(USER, session1);
+
+        assertFalse(registry.isConnected(USER));
+    }
+
+    // ---------- register: вытеснение старой сессии ----------
+
+    @Test
+    @DisplayName("Повторный register: старая открытая сессия закрывается, get возвращает новую")
+    void registerClosesOldOpenSession() throws IOException {
+        when(session1.isOpen()).thenReturn(true);
+
+        registry.register(USER, session1);
+        registry.register(USER, session2);
+
+        assertSame(session2, registry.get(USER));
+        verify(session1, times(1)).close();
+    }
+
+    @Test
+    @DisplayName("Повторный register: старая закрытая сессия не закрывается повторно")
+    void registerDoesNotCloseOldClosedSession() throws IOException {
+        when(session1.isOpen()).thenReturn(false);
+
+        registry.register(USER, session1);
+        registry.register(USER, session2);
+
+        assertSame(session2, registry.get(USER));
+        verify(session1, never()).close();
+    }
+
+    @Test
+    @DisplayName("Первый register: закрывать нечего, close не вызывается")
+    void firstRegisterDoesNotCloseAnything() throws IOException {
+        registry.register(USER, session1);
+
+        verify(session1, never()).close();
+    }
+
+    // ---------- unregister ----------
+
+    @Test
+    @DisplayName("unregister той же сессии: сессия удалена")
+    void unregisterSameSessionRemoves() {
+        registry.register(USER, session1);
+
+        registry.unregister(USER, session1);
+
+        assertNull(registry.get(USER));
+    }
+
+    @Test
+    @DisplayName("unregister чужой сессии: регистрация не трогается")
+    void unregisterForeignSessionKeepsRegistration() {
+        registry.register(USER, session1);
+
+        registry.unregister(USER, session2);
+
+        assertSame(session1, registry.get(USER));
+    }
+
+    @Test
+    @DisplayName("unregister по неизвестному пользователю: ничего не ломается")
+    void unregisterUnknownUserIsSafe() {
+        assertDoesNotThrow(() -> registry.unregister(USER, session1));
+    }
+}

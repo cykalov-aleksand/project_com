@@ -2,64 +2,25 @@ package org.example.projectCom.service.sendingReceivingCOM;
 
 import lombok.RequiredArgsConstructor;
 import org.example.projectCom.dto.dto_model.PanelDto;
-import org.example.projectCom.dto.PanelTestResult;
 import org.example.projectCom.dto.com_port.ExchangeStatus;
 import org.example.projectCom.dto.com_port.PanelExchangeResult;
 import org.example.projectCom.dto.enum_panels.PanelNameOption;
 import org.example.projectCom.service.OutputUtils;
 import org.example.projectCom.service.panelService.cacheServicePanel.PanelServiceCache;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+
 @Service
 @RequiredArgsConstructor
 public class PanelComService {
-
+    private static final Logger logger= LoggerFactory.getLogger(PanelComService.class);
     private final PanelServiceCache panelServiceCache;
     private final TransportRouter transportRouter;
-
-
-    /**
-     * ЗАГЛУШКА: используется только для массового теста (requestObject),
-     * чтобы быстро проверить логику отчёта без реального железа.
-     */
-    public PanelTestResult runTest(Long panelId, byte[] payload) {
-        return PanelTestResult.ok("Заглушка: кадр (" + payload.length + " байт) «отправлен»");
-    }
-
-    public String requestObject(List<PanelDto> panels) {
-        int sent = 0;
-        List<String> problems = new ArrayList<>();
-
-        for (PanelDto panel : panels) {
-            String name = panel.getNameElement().getDisplayName();
-            if (panel.getListCondition() == null || panel.getListCondition().isBlank()) {
-                problems.add(name + ": не настроена");
-                continue;
-            }
-            try {
-                byte[] payload = OutputUtils.fromJsonbHex(panel.getListCondition());
-                PanelTestResult r = runTest(panel.getId(), payload);
-                if (r.ok()) {
-                    sent++;
-                } else {
-                    problems.add(name + ": " + r.text());
-                }
-            } catch (IllegalArgumentException e) {
-                problems.add(name + ": " + e.getMessage());
-            }
-        }
-
-        if (problems.isEmpty()) {
-            return "Отправлено " + sent + " из " + panels.size() + " панелей";
-        } else {
-            return "Отправлено " + sent + " из " + panels.size()
-                    + ". Проблемы: " + String.join("; ", problems);
-        }
-    }
-
 
     /**
      * Реальная отправка с учётом протокола (цепочки панелей).
@@ -93,46 +54,12 @@ public class PanelComService {
         boolean allOk = true;
 
         for (Long idToSend : sendOrder) {
-            PanelDto target = panelServiceCache.getPanelDtoById(idToSend);
-            if (target == null) {
-                logText.append("Панель ID ").append(idToSend).append(" не найдена; ");
-                allOk = false;
-                continue;
-            }
-            if (target.getListCondition() == null || target.getListCondition().isBlank()) {
-                logText.append(target.getNameElement().getDisplayName()).append(" не настроена; ");
-                allOk = false;
-                continue;
-            }
-
-            byte[] payload = OutputUtils.fromJsonbHex(target.getListCondition());
-            System.err.println("Отправка: " + target.getNameElement().getDisplayName() + " (ID=" + idToSend + ") -> " + Arrays.toString(payload));
-
-            try {
-                // .join() ждёт реальный ответ от порта
-                PanelExchangeResult result = transportRouter.current().writePanelAsync(idToSend, payload).join();
-
-
-                if (result.status() == ExchangeStatus.DELIVERED) {
-                    logText.append(target.getNameElement().getDisplayName()).append(" OK; ");
-                } else {
-                    logText.append(target.getNameElement().getDisplayName())
-                            .append(" ошибка: ").append(result.message()).append("; ");
-                    allOk = false;
-                }
-            } catch (Exception e) {
-                logText.append(target.getNameElement().getDisplayName())
-                        .append(" исключение: ").append(e.getMessage()).append("; ");
-                allOk = false;
-            }
-
-
+            allOk &= sendPanel(idToSend, logText);
         }
-
         if (allOk) {
             return "Передано (все панели в цепочке успешно обработаны)";
         } else {
-            return "Не передано: " + logText.toString();
+            return "Не передано: " + logText;
         }
     }
 
@@ -203,41 +130,11 @@ public class PanelComService {
         boolean allOk = true;
 
         for (Long idToSend : order) {
-            PanelDto target = panelServiceCache.getPanelDtoById(idToSend);
-            if (target == null) {
-                logText.append("Панель ID ").append(idToSend).append(" не найдена; ");
-                allOk = false;
-                continue;
-            }
-            if (target.getListCondition() == null || target.getListCondition().isBlank()) {
-                logText.append(target.getNameElement().getDisplayName()).append(" не настроена; ");
-                allOk = false;
-                continue;
-            }
-
-            byte[] payload = OutputUtils.fromJsonbHex(target.getListCondition());
-            System.err.println("Отправка: " + target.getNameElement().getDisplayName() + " (ID=" + idToSend + ") -> " + Arrays.toString(payload));
-
-            try {
-                PanelExchangeResult result = transportRouter.current().writePanelAsync(idToSend, payload).join();
-                if (result.status() == ExchangeStatus.DELIVERED) {
-                    logText.append(target.getNameElement().getDisplayName()).append(" OK; ");
-                } else {
-                    logText.append(target.getNameElement().getDisplayName())
-                            .append(" ошибка: ").append(result.message()).append("; ");
-                    allOk = false;
-                }
-            } catch (Exception e) {
-                logText.append(target.getNameElement().getDisplayName())
-                        .append(" исключение: ").append(e.getMessage()).append("; ");
-                allOk = false;
-            }
-
+            allOk &= sendPanel(idToSend, logText);
         }
-
         return allOk
                 ? "Передано (все панели объекта успешно обработаны)"
-                : "Передано частично: " + logText.toString();
+                : "Передано частично: " + logText;
     }
 
     /**
@@ -265,10 +162,42 @@ public class PanelComService {
             if (p.getId().equals(outputId) || p.getId().equals(syncId)) {
                 continue; // уже добавили
             }
-            // Если у тебя есть признак «активна», сюда можно добавить проверку, например:
-            // if (!p.isActive()) continue;
             order.add(p.getId());
         }
         return order;
+    }
+    /**
+     * Отправляет одну панель и добавляет результат в logText.
+     * @return true, если панель доставлена успешно
+     */
+    private boolean sendPanel(Long idToSend, StringBuilder logText) {
+        PanelDto target = panelServiceCache.getPanelDtoById(idToSend);
+        if (target == null) {
+            logText.append("Панель ID ").append(idToSend).append(" не найдена; ");
+            return false;
+        }
+        if (target.getListCondition() == null || target.getListCondition().isBlank()) {
+            logText.append(target.getNameElement().getDisplayName()).append(" не настроена; ");
+            return false;
+        }
+
+        byte[] payload = OutputUtils.fromJsonbHex(target.getListCondition());
+        logger.info("Отправка панели: {} (ID={}) -> {}",
+                target.getNameElement().getDisplayName(), idToSend, Arrays.toString(payload));
+        try {
+            // .join() ждёт реальный ответ от порта
+            PanelExchangeResult result = transportRouter.current().writePanelAsync(idToSend, payload).join();
+            if (result.status() == ExchangeStatus.DELIVERED) {
+                logText.append(target.getNameElement().getDisplayName()).append(" OK; ");
+                return true;
+            }
+            logText.append(target.getNameElement().getDisplayName())
+                    .append(" ошибка: ").append(result.message()).append("; ");
+            return false;
+        } catch (Exception e) {
+            logText.append(target.getNameElement().getDisplayName())
+                    .append(" исключение: ").append(e.getMessage()).append("; ");
+            return false;
+        }
     }
 }
