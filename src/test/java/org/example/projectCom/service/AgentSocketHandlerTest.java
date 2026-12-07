@@ -23,6 +23,7 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.*;
 
+
 @ExtendWith(MockitoExtension.class)
 class AgentSocketHandlerTest {
 
@@ -149,16 +150,30 @@ class AgentSocketHandlerTest {
 
     // ==================== закрытие соединения ====================
 
+
     @Test
-    @DisplayName("закрытие аутентифицированной сессии — снятие с регистрации и статус отключён")
+    @DisplayName("закрытие текущей сессии — unregister true, статус отключён")
     void closedSessionUnregisters() {
         WebSocketSession session = authedSession();
+        when(registry.unregister(USERNAME, session)).thenReturn(true);
 
         handler.afterConnectionClosed(session, CloseStatus.NORMAL);
 
         verify(registry).unregister(USERNAME, session);
         verify(agentStatusService).setDisconnected(USERNAME);
     }
+
+    @Test
+    @DisplayName("закрытие вытесненной сессии — unregister false, статус НЕ трогается")
+    void displacedSessionCloseDoesNotResetStatus() {
+        WebSocketSession session = authedSession();
+        when(registry.unregister(USERNAME, session)).thenReturn(false); // в реестре уже другая сессия
+
+        handler.afterConnectionClosed(session, CloseStatus.NORMAL);
+
+        verify(agentStatusService, never()).setDisconnected(any());
+    }
+
 
     @Test
     @DisplayName("закрытие неаутентифицированной сессии — ничего не трогается")
@@ -214,4 +229,6 @@ class AgentSocketHandlerTest {
 
         assertThat(handler.sendToAgent(USERNAME, "CMD")).isFalse();
     }
+
+
 }

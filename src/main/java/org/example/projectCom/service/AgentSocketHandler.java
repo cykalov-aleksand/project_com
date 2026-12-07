@@ -23,7 +23,7 @@ import java.util.Optional;
 
 @Component
 public class AgentSocketHandler extends TextWebSocketHandler {
-private static final Logger logger= LoggerFactory.getLogger(AgentSocketHandler.class);
+    private static final Logger logger= LoggerFactory.getLogger(AgentSocketHandler.class);
     private final AgentTokenService tokenService;
     private final AgentStatusService agentStatusService;
     private final AgentSessionRegistry registry;
@@ -64,7 +64,7 @@ private static final Logger logger= LoggerFactory.getLogger(AgentSocketHandler.c
         String user = (String) session.getAttributes().get("username");
         String payload = message.getPayload();
         logger.info("От агента {}: {}",user,payload);
-          try {
+        try {
             JsonNode node = mapper.readTree(payload);
             if ("response".equals(node.path("type").asString())) {
                 String requestId = node.path("requestId").asString();
@@ -72,8 +72,8 @@ private static final Logger logger= LoggerFactory.getLogger(AgentSocketHandler.c
                 agentTransport.complete(requestId, bytes);
             }
         } catch (Exception e) {
-              logger.error("Не удалось разобрать сообщение агента: {}",e.getMessage());
-          }
+            logger.error("Не удалось разобрать сообщение агента: {}",e.getMessage());
+        }
     }
 
     public boolean sendToAgent(String username, String command) {
@@ -91,9 +91,14 @@ private static final Logger logger= LoggerFactory.getLogger(AgentSocketHandler.c
     @Override
     public void afterConnectionClosed(WebSocketSession session, @NonNull CloseStatus status) {
         String username = (String) session.getAttributes().get("username");
-        if (username != null) {
+        if (username == null) {
+            return;
+        }
+        // Статус «отключён» ставим только если закрылась именно текущая сессия:
+        // при переподключении агента закрытие вытесненного соединения не должно
+        // гасить статус уже подключённого агента
+        if (registry.unregister(username, session)) {
             agentStatusService.setDisconnected(username);
-            registry.unregister(username, session);
         }
     }
 }

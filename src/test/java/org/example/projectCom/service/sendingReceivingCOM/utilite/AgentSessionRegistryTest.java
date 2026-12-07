@@ -13,6 +13,7 @@ import java.io.IOException;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
+
 @ExtendWith(MockitoExtension.class)
 class AgentSessionRegistryTest {
 
@@ -106,30 +107,40 @@ class AgentSessionRegistryTest {
     }
 
     // ---------- unregister ----------
-
-    @Test
-    @DisplayName("unregister той же сессии: сессия удалена")
-    void unregisterSameSessionRemoves() {
-        registry.register(USER, session1);
-
-        registry.unregister(USER, session1);
-
-        assertNull(registry.get(USER));
-    }
-
-    @Test
-    @DisplayName("unregister чужой сессии: регистрация не трогается")
-    void unregisterForeignSessionKeepsRegistration() {
-        registry.register(USER, session1);
-
-        registry.unregister(USER, session2);
-
-        assertSame(session1, registry.get(USER));
-    }
-
     @Test
     @DisplayName("unregister по неизвестному пользователю: ничего не ломается")
     void unregisterUnknownUserIsSafe() {
         assertDoesNotThrow(() -> registry.unregister(USER, session1));
     }
+
+    @Test
+    @DisplayName("unregister той же сессии: сессия удалена, результат true")
+    void unregisterSameSessionRemoves() {
+        registry.register(USER, session1);
+
+        assertTrue(registry.unregister(USER, session1));
+        assertNull(registry.get(USER));
+    }
+
+    @Test
+    @DisplayName("unregister чужой сессии: регистрация не трогается, результат false")
+    void unregisterForeignSessionKeepsRegistration() {
+        registry.register(USER, session1);
+
+        assertFalse(registry.unregister(USER, session2));
+        assertSame(session1, registry.get(USER));
+    }
+
+    @Test
+    @DisplayName("unregister после вытеснения: старая сессия возвращает false — сигнал хендлеру не гасить статус")
+    void unregisterDisplacedSessionReturnsFalse() throws IOException {
+        when(session1.isOpen()).thenReturn(true);
+
+        registry.register(USER, session1);
+        registry.register(USER, session2); // вытеснение: session1 закрыта реестром
+
+        assertFalse(registry.unregister(USER, session1)); // закрытие старой сессии доехало сюда позже
+        assertSame(session2, registry.get(USER));
+    }
 }
+
