@@ -32,8 +32,6 @@ public class Connector {
     private volatile BlockingQueue<byte[]> serialQueue = null;
 
     // ← НОВОЕ: парсеры полей JSON (структура фиксированная, Jackson не нужен)
-    private static final Pattern FIELD =
-            Pattern.compile("\"(\\w+)\"\\s*:\\s*\"([^\"]*)\"");
 
     public Connector(String url, String token, String portName, int baud, Consumer<String> logConsumer) {
         this.url = url;

@@ -44,7 +44,7 @@ public class AgentTransport implements PanelTransport {
             });
 
     @Override
-    /**Метод записи и чтения массива байт в  канал*/
+    /*Метод записи и чтения массива байт в  канал*/
     public CompletableFuture<PanelExchangeResult> writePanelAsync(Long panelId, byte[] payload) {
         String username = currentUser();
         return CompletableFuture.supplyAsync(() -> exchange(panelId, payload, username), executor);
