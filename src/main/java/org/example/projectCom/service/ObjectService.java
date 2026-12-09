@@ -1,5 +1,7 @@
 package org.example.projectCom.service;
 
+
+
 import org.example.projectCom.dto.dto_model.EquipmentObjectDto;
 import org.example.projectCom.mapper.ObjectMapperDto;
 import org.example.projectCom.model.EquipmentObject;

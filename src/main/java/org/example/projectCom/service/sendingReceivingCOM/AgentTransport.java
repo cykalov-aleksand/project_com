@@ -44,21 +44,22 @@ public class AgentTransport implements PanelTransport {
             });
 
     @Override
+    /**Метод записи и чтения массива байт в  канал*/
     public CompletableFuture<PanelExchangeResult> writePanelAsync(Long panelId, byte[] payload) {
         String username = currentUser();
         return CompletableFuture.supplyAsync(() -> exchange(panelId, payload, username), executor);
     }
 
     private PanelExchangeResult exchange(Long panelId, byte[] payload, String username) {
+        byte[] request = frames.buildWrite(payload);
+       for (int attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
         WebSocketSession session = registry.get(username);
         if (session == null || !session.isOpen()) {
             return PanelExchangeResult.failure(panelId, ExchangeStatus.PORT_CLOSED, null,
                     "Агент не подключён");
         }
 
-        byte[] request = frames.buildWrite(payload);
-
-        for (int attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+            //   for (int attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
             String requestId = UUID.randomUUID().toString();
             CompletableFuture<byte[]> future = new CompletableFuture<>();
             pending.put(requestId, future);

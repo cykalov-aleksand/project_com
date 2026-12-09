@@ -41,4 +41,3 @@ public class AgentSessionRegistry {
         return s != null && s.isOpen();
     }
 }
-

@@ -44,6 +44,10 @@ public class AgentSocketHandler extends TextWebSocketHandler {
 
     @Override
     protected void handleTextMessage(WebSocketSession session, @NonNull TextMessage message) throws IOException {
+        if (!session.isOpen()) {
+            return;   // фрейм по закрывающейся сессии — игнорируем (правка 1)
+        }
+
         if (!"true".equals(session.getAttributes().get("auth"))) {
             Optional<String> user = tokenService.validate(message.getPayload().trim());
             if (user.isEmpty()) {
@@ -56,14 +60,40 @@ public class AgentSocketHandler extends TextWebSocketHandler {
 
             registry.register(username, session);
             agentStatusService.setConnected(username);
-            session.sendMessage(new TextMessage("AUTH_OK:" + username));
-            logger.info("Агент пользователя {} подключен",username);
+            agentStatusService.touch(username);   // правка 2: агент жив до первого PING
+            synchronized (session) {
+                session.sendMessage(new TextMessage("AUTH_OK:" + username));
+            }
+            logger.info("Агент пользователя {} подключен", username);
             return;
         }
 
         String user = (String) session.getAttributes().get("username");
+        agentStatusService.touch(user);   // любое сообщение = канал жив
         String payload = message.getPayload();
-        logger.info("От агента {}: {}",user,payload);
+
+        if ("PING".equals(payload)) {
+            WebSocketSession registered = registry.get(user);
+            if (registered == null) {
+                if (!session.isOpen()) {
+                    return;   // правка 3: мёртвую сессию не реанимируем
+                }
+                registry.register(user, session);
+                agentStatusService.setConnected(user);
+                logger.info("Агент {} восстановлен после таймаута", user);
+            }
+            if (session.isOpen()) {
+                try {
+                    synchronized (session) {                          // как в sendToAgent
+                        session.sendMessage(new TextMessage("PONG"));
+                    }
+                } catch (IOException | IllegalStateException ignored) {
+                }
+            }
+            return;
+        }
+
+        logger.info("От агента {}: {}", user, payload);
         try {
             JsonNode node = mapper.readTree(payload);
             if ("response".equals(node.path("type").asString())) {
@@ -72,15 +102,14 @@ public class AgentSocketHandler extends TextWebSocketHandler {
                 agentTransport.complete(requestId, bytes);
             }
         } catch (Exception e) {
-            logger.error("Не удалось разобрать сообщение агента: {}",e.getMessage());
+            logger.error("Не удалось разобрать сообщение агента: {}", e.getMessage());
         }
     }
-
     public boolean sendToAgent(String username, String command) {
         WebSocketSession s = registry.get(username);
         if (s == null || !s.isOpen()) return false;
         try {
-            synchronized (this) {
+            synchronized (s) {                    // блокировка на уровне сессии, а не хендлера
                 s.sendMessage(new TextMessage(command));
             }
             return true;
@@ -88,6 +117,7 @@ public class AgentSocketHandler extends TextWebSocketHandler {
             return false;
         }
     }
+
     @Override
     public void afterConnectionClosed(WebSocketSession session, @NonNull CloseStatus status) {
         String username = (String) session.getAttributes().get("username");
@@ -100,5 +130,7 @@ public class AgentSocketHandler extends TextWebSocketHandler {
         if (registry.unregister(username, session)) {
             agentStatusService.setDisconnected(username);
         }
+        logger.info("Соединение агента {} закрыто: {}", username, status);
     }
+
 }
