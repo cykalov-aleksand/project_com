@@ -3,22 +3,22 @@ package org.example.projectCom.controller;
 
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
-import org.example.projectCom.dto.dto_model.PanelDto;
+import org.example.projectCom.domain.dto.PanelDto;
 import org.example.projectCom.dto.PanelTestResult;
-import org.example.projectCom.dto.enum_panels.OutputOption;
-import org.example.projectCom.dto.enum_panels.PanelNameOption;
-import org.example.projectCom.model.Panels;
-import org.example.projectCom.service.sendingReceivingCOM.PortService;
-import org.example.projectCom.service.ObjectService;
-import org.example.projectCom.service.OutputUtils;
-import org.example.projectCom.service.sendingReceivingCOM.PanelComService;
-import org.example.projectCom.service.errors.NoFreeOutputsException;
-import org.example.projectCom.service.errors.PanelValidationException;
-import org.example.projectCom.service.panelService.PanelGeneration;
-import org.example.projectCom.service.panelService.PanelOutputSwitch;
-import org.example.projectCom.service.panelService.PanelSynchronisation;
-import org.example.projectCom.service.panelService.cacheServicePanel.PanelServiceCache;
-import org.example.projectCom.setup_controller.SyncPeriodOption;
+import org.example.projectCom.domain.constant.OutputOption;
+import org.example.projectCom.domain.constant.PanelNameOption;
+import org.example.projectCom.domain.model.Panels;
+import org.example.projectCom.transport.serial.PortService;
+import org.example.projectCom.domain.service.ObjectService;
+import org.example.projectCom.domain.service.OutputUtils;
+import org.example.projectCom.transport.panel.PanelComService;
+import org.example.projectCom.errors.NoFreeOutputsException;
+import org.example.projectCom.errors.PanelValidationException;
+import org.example.projectCom.domain.service.panelService.PanelGeneration;
+import org.example.projectCom.domain.service.panelService.PanelOutputSwitch;
+import org.example.projectCom.domain.service.panelService.PanelSynchronisation;
+import org.example.projectCom.domain.service.panelService.cacheServicePanel.PanelServiceCache;
+import org.example.projectCom.domain.service.panelService.utility.SyncPeriodOption;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -32,8 +32,8 @@ import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashSet;
 import java.util.List;
 
-import static org.example.projectCom.dto.enum_panels.PanelNameOption.PANEL_OUTPUT_SWITCHING;
-import static org.example.projectCom.dto.enum_panels.PanelNameOption.PANEL_SYNCHRONIZATION;
+import static org.example.projectCom.domain.constant.PanelNameOption.PANEL_OUTPUT_SWITCHING;
+import static org.example.projectCom.domain.constant.PanelNameOption.PANEL_SYNCHRONIZATION;
 
 @Controller
 @RequiredArgsConstructor

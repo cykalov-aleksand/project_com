@@ -1,6 +1,7 @@
 package org.example.projectCom.repository;
 
-import org.example.projectCom.model.EquipmentObject;
+import org.example.projectCom.domain.model.EquipmentObject;
+import org.example.projectCom.domain.repository.ObjectRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;

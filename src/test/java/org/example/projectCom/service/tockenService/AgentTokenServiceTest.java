@@ -1,7 +1,8 @@
 package org.example.projectCom.service.tockenService;
 
-import org.example.projectCom.model.AgentToken;
-import org.example.projectCom.repository.AgentTokenRepository;
+import org.example.projectCom.webSocket.token.model.AgentToken;
+import org.example.projectCom.webSocket.token.repository.AgentTokenRepository;
+import org.example.projectCom.webSocket.token.AgentTokenService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

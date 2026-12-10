@@ -1,6 +1,10 @@
 package org.example.projectCom.query_structure;
 
-import org.example.projectCom.dto.enum_panels.OutputOption;
+import org.example.projectCom.domain.constant.OutputOption;
+import org.example.projectCom.message.FildSpec;
+import org.example.projectCom.message.FildType;
+import org.example.projectCom.message.MessageStructure;
+import org.example.projectCom.message.PayloadBuffer;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
