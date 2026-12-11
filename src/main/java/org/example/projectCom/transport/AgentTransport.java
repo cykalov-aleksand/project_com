@@ -35,32 +35,34 @@ public class AgentTransport implements PanelTransport {
 
     // requestId -> ожидание ответа
     private final Map<String, CompletableFuture<byte[]>> pending = new ConcurrentHashMap<>();
-
+private final Map<String,ExecutorService> executors=new ConcurrentHashMap<>();
     // Один поток — запросы к агенту не перемешаются
-    private final ExecutorService executor =
-            Executors.newSingleThreadExecutor(r -> {
-                Thread t = new Thread(r, "agent-exchange");
-                t.setDaemon(true);
-                return t;
-            });
+    private final ExecutorService executorFor(String username) {
+        return executors.computeIfAbsent(username, u -> Executors.newSingleThreadExecutor(r -> {
+            Thread t = new Thread(r, "agent-exchange-" + u);
+            t.setDaemon(true);
+            return t;
+        }));
+    }
 
     @Override
     /*Метод записи и чтения массива байт в  канал*/
     public CompletableFuture<PanelExchangeResult> writePanelAsync(Long panelId, byte[] payload) {
         String username = currentUser();
-        return CompletableFuture.supplyAsync(() -> exchange(panelId, payload, username), executor);
+        return CompletableFuture.supplyAsync(() -> exchange(panelId, payload, username), executorFor(username));
     }
 
     private PanelExchangeResult exchange(Long panelId, byte[] payload, String username) {
+        if(!isAgentOnLine(username)){
+            return PanelExchangeResult.failure(panelId,ExchangeStatus.PORT_CLOSED,null,"Агент не подключён");
+        }
         byte[] request = frames.buildWrite(payload);
        for (int attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
         WebSocketSession session = registry.get(username);
-        if (session == null || !session.isOpen()) {
+           if (session == null || !session.isOpen()){
             return PanelExchangeResult.failure(panelId, ExchangeStatus.PORT_CLOSED, null,
                     "Агент не подключён");
         }
-
-            //   for (int attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
             String requestId = UUID.randomUUID().toString();
             CompletableFuture<byte[]> future = new CompletableFuture<>();
             pending.put(requestId, future);
@@ -114,4 +116,14 @@ public class AgentTransport implements PanelTransport {
     private String currentUser() {
         return SecurityContextHolder.getContext().getAuthentication().getName();
     }
+
+private boolean isAgentOnLine(String username){
+        WebSocketSession s=registry.get(username);
+        return s!=null && s.isOpen();
 }
+public void shutdownFor(String username){
+        ExecutorService ex=executors.remove(username);
+    if (ex != null) {
+        ex.shutdown();
+    }
+}}

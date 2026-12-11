@@ -1,7 +1,5 @@
 package org.example.projectCom.webSocket.handler;
 
-
-
 import org.example.projectCom.transport.AgentTransport;
 import org.example.projectCom.webSocket.repository.AgentSessionRegistry;
 import org.example.projectCom.webSocket.service.AgentStatusService;
@@ -23,7 +21,7 @@ import java.util.Optional;
 
 @Component
 public class AgentSocketHandler extends TextWebSocketHandler {
-    private static final Logger logger= LoggerFactory.getLogger(AgentSocketHandler.class);
+    private static final Logger logger = LoggerFactory.getLogger(AgentSocketHandler.class);
     private final AgentTokenService tokenService;
     private final AgentStatusService agentStatusService;
     private final AgentSessionRegistry registry;
@@ -105,6 +103,7 @@ public class AgentSocketHandler extends TextWebSocketHandler {
             logger.error("Не удалось разобрать сообщение агента: {}", e.getMessage());
         }
     }
+
     public boolean sendToAgent(String username, String command) {
         WebSocketSession s = registry.get(username);
         if (s == null || !s.isOpen()) return false;
@@ -113,7 +112,7 @@ public class AgentSocketHandler extends TextWebSocketHandler {
                 s.sendMessage(new TextMessage(command));
             }
             return true;
-        } catch (IOException e) {
+        } catch (IOException | IllegalStateException e) {
             return false;
         }
     }
@@ -128,6 +127,7 @@ public class AgentSocketHandler extends TextWebSocketHandler {
         // при переподключении агента закрытие вытесненного соединения не должно
         // гасить статус уже подключённого агента
         if (registry.unregister(username, session)) {
+            agentTransport.shutdownFor(username);
             agentStatusService.setDisconnected(username);
         }
         logger.info("Соединение агента {} закрыто: {}", username, status);
