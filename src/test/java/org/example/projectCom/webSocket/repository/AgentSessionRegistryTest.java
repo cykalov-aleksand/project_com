@@ -133,7 +133,7 @@ class AgentSessionRegistryTest {
 
     @Test
     @DisplayName("unregister после вытеснения: старая сессия возвращает false — сигнал хендлеру не гасить статус")
-    void unregisterDisplacedSessionReturnsFalse() throws IOException {
+    void unregisterDisplacedSessionReturnsFalse() {
         when(session1.isOpen()).thenReturn(true);
 
         registry.register(USER, session1);
