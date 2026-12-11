@@ -18,7 +18,7 @@ import tools.jackson.databind.ObjectMapper;
 import java.io.IOException;
 import java.util.HexFormat;
 import java.util.Optional;
-
+@SuppressWarnings("SynchronizationOnLocalVariableOrMethodParameter")
 @Component
 public class AgentSocketHandler extends TextWebSocketHandler {
     private static final Logger logger = LoggerFactory.getLogger(AgentSocketHandler.class);
@@ -43,7 +43,7 @@ public class AgentSocketHandler extends TextWebSocketHandler {
     @Override
     protected void handleTextMessage(WebSocketSession session, @NonNull TextMessage message) throws IOException {
         if (!session.isOpen()) {
-            return;   // фрейм по закрывающейся сессии — игнорируем (правка 1)
+            return;
         }
 
         if (!"true".equals(session.getAttributes().get("auth"))) {
@@ -58,7 +58,7 @@ public class AgentSocketHandler extends TextWebSocketHandler {
 
             registry.register(username, session);
             agentStatusService.setConnected(username);
-            agentStatusService.touch(username);   // правка 2: агент жив до первого PING
+            agentStatusService.touch(username);
             synchronized (session) {
                 session.sendMessage(new TextMessage("AUTH_OK:" + username));
             }
@@ -74,7 +74,7 @@ public class AgentSocketHandler extends TextWebSocketHandler {
             WebSocketSession registered = registry.get(user);
             if (registered == null) {
                 if (!session.isOpen()) {
-                    return;   // правка 3: мёртвую сессию не реанимируем
+                    return;
                 }
                 registry.register(user, session);
                 agentStatusService.setConnected(user);
@@ -82,7 +82,7 @@ public class AgentSocketHandler extends TextWebSocketHandler {
             }
             if (session.isOpen()) {
                 try {
-                    synchronized (session) {                          // как в sendToAgent
+                    synchronized (session) {
                         session.sendMessage(new TextMessage("PONG"));
                     }
                 } catch (IOException | IllegalStateException ignored) {

@@ -37,7 +37,7 @@ public class AgentTransport implements PanelTransport {
     private final Map<String, CompletableFuture<byte[]>> pending = new ConcurrentHashMap<>();
 private final Map<String,ExecutorService> executors=new ConcurrentHashMap<>();
     // Один поток — запросы к агенту не перемешаются
-    private final ExecutorService executorFor(String username) {
+    private ExecutorService executorFor(String username) {
         return executors.computeIfAbsent(username, u -> Executors.newSingleThreadExecutor(r -> {
             Thread t = new Thread(r, "agent-exchange-" + u);
             t.setDaemon(true);
