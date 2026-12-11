@@ -1,6 +1,6 @@
 package org.example.projectCom.controller;
 
-import org.example.projectCom.service.AgentTokenService;
+import org.example.projectCom.webSocket.token.AgentTokenService;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RestController;
 

@@ -16,6 +16,7 @@ import java.util.regex.Pattern;
 
 
 public class Connector {
+    public static final String LOCAL_SIM = "SIM_LOCAL";
 
     private final String url;
     private final String token;
@@ -31,8 +32,6 @@ public class Connector {
     private volatile BlockingQueue<byte[]> serialQueue = null;
 
     // ← НОВОЕ: парсеры полей JSON (структура фиксированная, Jackson не нужен)
-    private static final Pattern FIELD =
-            Pattern.compile("\"(\\w+)\"\\s*:\\s*\"([^\"]*)\"");
 
     public Connector(String url, String token, String portName, int baud, Consumer<String> logConsumer) {
         this.url = url;
@@ -41,10 +40,15 @@ public class Connector {
         this.baud = baud;
         this.logConsumer = logConsumer;
     }
+
     private void log(String line) {
-        logConsumer.accept(line);
+
+        logConsumer.accept(java.time.LocalTime.now().withNano(0) + " " + line);
     }
-    public boolean isSimulator() { return portName == null; }
+
+    public boolean isRemoteSimulator() { return portName == null; }
+    public boolean isLocalSimulator()  { return LOCAL_SIM.equals(portName); }
+    public boolean isSimulator()       { return isRemoteSimulator() || isLocalSimulator(); }
 
     public void start() {
         running = true;
@@ -64,15 +68,25 @@ public class Connector {
         try {
             while (running) {
                 try {
-                    if (!isSimulator()) {
+                    if (isLocalSimulator()) {
+                        log("Режим имитатора (локальный порт): обмен идёт через виртуальный порт");
+                    } else if (isRemoteSimulator()) {
+                        log("Режим имитатора (удалённый): всё, что придёт с сервера, вернётся обратно");
+                    } else if (port == null || !port.isOpen()) {
                         port = openPort();
                         log("Открыт порт " + portName + " @ " + baud);
                         Thread.ofVirtual().name("serial-reader").start(this::serialReadLoop);
-                    } else {
-                        log("Режим имитатора: всё, что придёт с сервера, вернётся обратно");
                     }
+
+                    closed = new CompletableFuture<>();   // новый future ДО connect — см. Listener
                     connect();
-                    closed.join();
+                    Thread hb = Thread.ofVirtual()
+                            .name("heartbeat")
+                            .start(() -> heartbeatLoop(closed));
+
+                    closed.join();          // теперь реально ждём закрытия соединения
+                    hb.interrupt();         // будим спящий heartbeat, чтобы поток завершился
+
                     if (!running) break;
                     log("Соединение закрыто, переподключение через 3 сек...");
                 } catch (Exception e) {
@@ -81,7 +95,6 @@ public class Connector {
                 if (running) {
                     Thread.sleep(3000);
                     authOk.set(false);
-                    closed = new CompletableFuture<>();
                 }
             }
         } catch (InterruptedException e) {
@@ -136,6 +149,7 @@ public class Connector {
 
     private class Listener implements WebSocket.Listener {
         private final StringBuilder buffer = new StringBuilder();
+        private final CompletableFuture<Void> myClosed = closed;
 
         @Override
         public void onOpen(WebSocket webSocket) {
@@ -156,6 +170,9 @@ public class Connector {
                     log("Авторизация пройдена: " + msg);
                 } else if (msg.contains("\"type\":\"exchange\"")) {
                     handleExchangeMessage(msg);              // ← наша ветка протокола обмена
+                }
+                else if (msg.equals("PONG") || msg.equals("PING")) {
+                    log("<<< Служебное: " + msg);   // уровень «сервер ↔ агент», в порт не отправляем
                 } else {
                     // старое поведение: обычный текст (тестовая ручка /api/agent/send)
                     log("<<< Команда с сервера: " + msg);
@@ -176,14 +193,14 @@ public class Connector {
         @Override
         public CompletionStage<?> onClose(WebSocket w, int code, String reason) {
             log("Соединение закрыто: " + code + " " + reason);
-            closed.complete(null);
+            myClosed.complete(null);
             return null;
         }
 
         @Override
         public void onError(WebSocket w, Throwable error) {
             log("Ошибка WebSocket: " + error.getMessage());
-            closed.complete(null);
+            myClosed.complete(null);
         }
     }
     private void handleExchangeMessage(String json) {
@@ -209,10 +226,12 @@ public class Connector {
         Thread.ofVirtual().name("exchange-" + requestId).start(() -> {
             try {
                 byte[] response;
-                if (isSimulator()) {
+                if (isRemoteSimulator()) {
                     Thread.sleep(200);
-                    response = frame;                 // эхо: вернём тот же кадр
-                    log(">>> Эхо (имитатор): " + requestId);
+                    response = frame;                       // эхо сразу по сети
+                    log(">>> Эхо (удалённый имитатор): " + requestId);
+                } else if (isLocalSimulator()) {
+                    response = localPortExchange(frame);
                 } else {
                     response = serialExchange(frame);
                 }
@@ -237,14 +256,14 @@ public class Connector {
             p.writeBytes(frame, frame.length);
             log(">>> Записано в порт: " + HexFormat.of().formatHex(frame));
 
-            return readResponse(q, frame.length);
+            return readResponse(q);          // ← было readResponse(q, frame.length)
         } finally {
             serialQueue = null;
         }
     }
 
     // ← НОВОЕ: собираем ответ до длины запроса, ждём хвост, таймаут 3 сек
-    private byte[] readResponse(BlockingQueue<byte[]> q, int frameLength) throws InterruptedException {
+    private byte[] readResponse(BlockingQueue<byte[]> q) throws InterruptedException {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         long deadline = System.currentTimeMillis() + 3000;
         int silence = 0;
@@ -281,5 +300,55 @@ public class Connector {
     private void writeToSerial(String message) {
         byte[] data = message.getBytes(StandardCharsets.UTF_8);
         port.writeBytes(data, data.length);
+    }
+    // Обмен через виртуальный локальный порт: тот же путь, что с реальным COM,
+// только «железо» на другом конце — эмулятор в памяти
+
+    private byte[] localPortExchange(byte[] frame) throws InterruptedException {
+        BlockingQueue<byte[]> q = new LinkedBlockingQueue<>();
+        serialQueue = q;
+        try {
+            log(">>> Записано в виртуальный порт: " + HexFormat.of().formatHex(frame));
+
+            // «устройство» на другом конце виртуального порта
+            Thread.ofVirtual().start(() -> {
+                try {
+                    Thread.sleep(150);          // имитация времени отклика устройства
+                    q.offer(emulateDevice(frame));
+                } catch (InterruptedException ignored) { }
+            });
+
+            return readResponse(q);             // сбор ответа — тот же код, что и с реального COM
+        } finally {
+            serialQueue = null;
+        }
+    }
+
+    // Поведение «устройства». Пока — эхо, как у реального контроллера.
+// Позже здесь можно отвечать по протоколу панелей: статусные байты, ACK и т.д.
+    private byte[] emulateDevice(byte[] frame) {
+        return frame;
+    }
+
+    private void heartbeatLoop(CompletableFuture<Void> connClosed) {
+        while (running) {
+            try {
+                Thread.sleep(15000);
+                WebSocket w = ws;
+                if (w == null || w.isOutputClosed()) {
+                    log("Канал закрыт — heartbeat завершается");
+                    connClosed.complete(null);          // разбудить runLoop для реконнекта
+                    return;
+                }
+                w.sendText("PING", true).exceptionally(e -> {
+                    log("PING не отправлен: " + e.getMessage());
+                    connClosed.complete(null);
+                    return null;
+                });
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                return;
+            }
+        }
     }
 }

@@ -7,6 +7,9 @@ import java.awt.*;
 
 
 public class FormAgent extends JFrame {
+    private static final String SIM_REMOTE = "Имитатор (удалённый: эхо по сети)";
+    private static final String SIM_LOCAL  = "Имитатор (локальный порт)";
+
 
     private final JTextField urlField   = new JTextField("ws://localhost:8081/agent-ws", 24);
     private final JTextField tokenField = new JTextField(24);
@@ -20,13 +23,15 @@ public class FormAgent extends JFrame {
 
     public FormAgent() {
         super("Агент COM-порта");
+
         setDefaultCloseOperation(EXIT_ON_CLOSE);
 
         // порты системы + пункт «Имитатор»
         for (SerialPort p : SerialPort.getCommPorts()) {
             portBox.addItem(p.getSystemPortName());
         }
-        portBox.addItem("Имитатор COM (эхо)");
+        portBox.addItem(SIM_REMOTE);
+        portBox.addItem(SIM_LOCAL);
 
         magazine.setLineWrap(true);
         magazine.setWrapStyleWord(true);
@@ -86,8 +91,16 @@ public class FormAgent extends JFrame {
         }
 
         Object sel = portBox.getSelectedItem();
-        String portName = (sel != null && sel.toString().startsWith("Имитатор")) ? null : sel.toString();
+        String s = (sel == null) ? "" : sel.toString();
 
+        String portName;
+        if (s.startsWith("Имитатор (удалённый")) {
+            portName = null;                    // удалённый имитатор — без порта вовсе
+        } else if (s.startsWith("Имитатор (локальный")) {
+            portName = Connector.LOCAL_SIM;     // маркер локального имитатора
+        } else {
+            portName = s;                       // реальный COM
+        }
         connector = new Connector(urlField.getText().trim(), token, portName, baud, this::log);
         connector.start();
 

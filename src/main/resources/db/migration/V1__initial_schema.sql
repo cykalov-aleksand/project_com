@@ -11,7 +11,6 @@ CREATE TABLE panel_config (
                               id            BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
                               object_id     BIGINT NOT NULL REFERENCES equipment_object(id) ON DELETE CASCADE,
                               name_element  VARCHAR(50) NOT NULL,
-                              selected_port VARCHAR(20),
                               outputs_json  JSONB,
                               updated_at    TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );

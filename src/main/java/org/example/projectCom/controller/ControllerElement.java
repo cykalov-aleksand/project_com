@@ -1,16 +1,16 @@
 package org.example.projectCom.controller;
 
 import jakarta.persistence.EntityNotFoundException;
-import org.example.projectCom.dto.EquipmentObjectDto;
+import org.example.projectCom.domain.dto.EquipmentObjectDto;
 import org.example.projectCom.dto.PanelTestResult;
-import org.example.projectCom.port.SerialPortService;
-import org.example.projectCom.service.AgentTokenService;
-import org.example.projectCom.service.ObjectService;
+import org.example.projectCom.domain.service.SerialPortService;
+import org.example.projectCom.webSocket.token.AgentTokenService;
+import org.example.projectCom.domain.service.ObjectService;
 import com.fazecast.jSerialComm.SerialPort;
 import lombok.RequiredArgsConstructor;
-import org.example.projectCom.service.PanelComService;
-import org.example.projectCom.service.errors.SerialPortException;
-import org.example.projectCom.service.panelService.AgentStatusService;
+import org.example.projectCom.transport.panel.PanelComService;
+import org.example.projectCom.errors.SerialPortException;
+import org.example.projectCom.webSocket.service.AgentStatusService;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;

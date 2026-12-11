@@ -183,7 +183,7 @@
     </thead>
     <tbody>
     <tr th:if="${#lists.isEmpty(listElement)}" class="empty-row">
-        <td colspan="3">Список элементов пуст. Создайте элемент.</td>
+        <td colspan="5">Список элементов пуст. Создайте элемент.</td>
     </tr>
     <tr th:each="elem : ${listElement}">
         <td th:text="${elem.id}" class="col-id"></td>
