@@ -264,7 +264,7 @@ public class ControllerPanels {
             if (panel.getListCondition() == null || panel.getListCondition().isBlank()) {
                 redirectAttributes.addFlashAttribute("testResults",
                         java.util.Map.of(id, PanelTestResult.fail("Панель не настроена")));
-                return "redirect:/edit/" + objectId;
+                return redirectToEdit(objectId);
             }
 
             // ВАЖНО: используем question — он делает реальную отправку и ждёт результат

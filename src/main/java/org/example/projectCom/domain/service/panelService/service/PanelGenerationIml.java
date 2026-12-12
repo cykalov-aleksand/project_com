@@ -7,6 +7,7 @@ import org.example.projectCom.errors.NoFreeOutputsException;
 import org.example.projectCom.domain.service.OutputUtils;
 import org.example.projectCom.domain.service.panelService.PanelGeneration;
 import lombok.RequiredArgsConstructor;
+import org.example.projectCom.errors.PanelValidationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,10 +29,14 @@ public class PanelGenerationIml implements PanelGeneration {
         List<OutputOption> selected = OutputUtils.parseSelectedOutputs(outputs);
         List<OutputOption> free = panelsService.listCheckboxPanelId(
                 panel.getObject().getId(), panelId);
-        if (selected.isEmpty() && free.isEmpty()) {
+        if (free.isEmpty()) {
             throw new NoFreeOutputsException(
                     "Конфигурация не сохранена: свободных выходов нет — панель осталась ненастроенной. " +
                             "Освободите канал на другой панели и повторите сохранение");
+        }
+        if (selected.isEmpty()) {
+            throw new PanelValidationException(
+                    "Конфигурация не сохранена: должен быть хотя бы один выбранный выход");
         }
 
         panelsService.assertAllowed(selected, new HashSet<>(free),
