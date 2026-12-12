@@ -1,8 +1,10 @@
 package org.example.projectCom.webSocket.handler;
 
-import org.example.projectCom.webSocket.service.AgentStatusService;
+
 import org.example.projectCom.transport.AgentTransport;
+import org.example.projectCom.webSocket.handler.AgentSocketHandler;
 import org.example.projectCom.webSocket.repository.AgentSessionRegistry;
+import org.example.projectCom.webSocket.service.AgentStatusService;
 import org.example.projectCom.webSocket.token.AgentTokenService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -21,8 +23,9 @@ import java.util.Map;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.*;
-
 
 @ExtendWith(MockitoExtension.class)
 class AgentSocketHandlerTest {
@@ -234,3 +237,4 @@ class AgentSocketHandlerTest {
 
 
 }
+
