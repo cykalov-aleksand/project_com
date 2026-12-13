@@ -33,18 +33,6 @@ public class MyCache<K, V> implements HwCache<K, V> {
         return value;
     }
 
-    @Override
-    public void addListener(HwListener<K, V> listener) {
-        if (listener != null && !listeners.contains(listener)) {
-            listeners.add(listener);
-        }
-    }
-
-    @Override
-    public void removeListener(HwListener<K, V> listener) {
-        listeners.remove(listener);
-    }
-
     private void notifyListeners(K key, V value, String action) {
         // Теперь можно безопасно копировать список, не блокируя дополнительно
         List<HwListener<K, V>> copy;
@@ -60,6 +48,7 @@ public class MyCache<K, V> implements HwCache<K, V> {
             }
         }
     }
+
     public List<V> getAll() {
         synchronized (cache) {
             return new ArrayList<>(cache.values());

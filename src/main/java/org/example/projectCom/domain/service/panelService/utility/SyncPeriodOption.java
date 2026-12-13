@@ -34,8 +34,8 @@ public class SyncPeriodOption {
     public static final int MAX_DIVISOR = 5000;
 
     // Поиск константы по делителю — для проверки после чтения из базы
-    public static boolean isValidDivisor(int divisor) {
-        return divisor >= MIN_DIVISOR && divisor <= MAX_DIVISOR;
+    public static boolean isDivisorOutOfRange(int divisor) {
+        return divisor < MIN_DIVISOR || divisor > MAX_DIVISOR;
     }
 }
 

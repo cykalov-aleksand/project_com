@@ -7,16 +7,6 @@ import org.springframework.stereotype.Component;
 
 @Component
 public class PanelsMapperDto {
-    public Panels toEntity(PanelDto dto) {
-        if (dto == null) {
-            return null;
-        }
-        Panels object = new Panels();
-        object.setId(dto.getId());
-        object.setNameElement(dto.getNameElement());
-        object.setOutputsJsonString(dto.getListCondition());
-        return object;
-    }
 
     public PanelDto toDto(Panels object) {
         if (object == null) {

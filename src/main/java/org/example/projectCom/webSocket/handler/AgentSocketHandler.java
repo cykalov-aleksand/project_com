@@ -18,6 +18,7 @@ import tools.jackson.databind.ObjectMapper;
 import java.io.IOException;
 import java.util.HexFormat;
 import java.util.Optional;
+
 @SuppressWarnings("SynchronizationOnLocalVariableOrMethodParameter")
 @Component
 public class AgentSocketHandler extends TextWebSocketHandler {

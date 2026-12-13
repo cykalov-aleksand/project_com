@@ -31,7 +31,7 @@ public class PanelSynchronisationIml implements PanelSynchronisation {
         if (panel.getNameElement() != PANEL_SYNCHRONIZATION) {
             throw new IllegalArgumentException("Панель " + panelId + " не является панелью синхронизации");
         }
-        if (!SyncPeriodOption.isValidDivisor(divisor)) {
+        if (SyncPeriodOption.isDivisorOutOfRange(divisor)) {
             throw new IllegalArgumentException("Недопустимый период: делитель " + divisor);
         }
 

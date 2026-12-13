@@ -3,7 +3,8 @@ package org.example.projectCom.transport.protocol;
 import java.util.Arrays;
 
 public final class FrameEcho {
-    private FrameEcho() {}
+    private FrameEcho() {
+    }
 
     public static boolean matches(byte[] request, byte[] response) {
         if (response == null || response.length < 6 || request.length < 6) return false;

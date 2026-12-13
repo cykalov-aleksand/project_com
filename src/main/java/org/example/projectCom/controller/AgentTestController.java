@@ -13,7 +13,9 @@ public class AgentTestController {
 
     private final AgentSocketHandler agents;
 
-    public AgentTestController(AgentSocketHandler agents) { this.agents = agents; }
+    public AgentTestController(AgentSocketHandler agents) {
+        this.agents = agents;
+    }
 
     // команду можно послать только СВОЕМУ агенту — principal.getName()
     @PostMapping("/api/agent/send")

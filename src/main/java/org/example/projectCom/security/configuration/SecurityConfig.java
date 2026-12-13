@@ -15,13 +15,14 @@ public class SecurityConfig {
     SecurityFilterChain securityFilterChain(HttpSecurity http) {
         http
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/error", "/login", "/css/**", "/js/**","/agent-ws").permitAll()
+                        .requestMatchers("/error", "/login", "/css/**", "/js/**", "/agent-ws").permitAll()
                         .anyRequest().authenticated()
                 )
                 .formLogin(AbstractAuthenticationFilterConfigurer::permitAll)
-         .csrf(csrf -> csrf.ignoringRequestMatchers("/ws/**","/agent-ws", "/api/agent/**"));
+                .csrf(csrf -> csrf.ignoringRequestMatchers("/ws/**", "/agent-ws", "/api/agent/**"));
         return http.build();
     }
+
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();

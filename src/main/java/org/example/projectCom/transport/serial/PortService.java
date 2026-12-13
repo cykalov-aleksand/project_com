@@ -18,7 +18,6 @@ import java.util.Map;
 import java.util.concurrent.*;
 
 
-
 @Service
 @RequiredArgsConstructor
 public class PortService implements PanelTransport {
@@ -95,8 +94,7 @@ public class PortService implements PanelTransport {
     }
 
     // Простой метод для контроллера: получить статус по ID панели
-    public String getStatus(Long panelId)
-    {
+    public String getStatus(Long panelId) {
         return lastStatus.getOrDefault(panelId, "Ожидание");
     }
 

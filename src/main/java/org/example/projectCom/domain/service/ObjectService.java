@@ -1,7 +1,6 @@
 package org.example.projectCom.domain.service;
 
 
-
 import org.example.projectCom.domain.dto.EquipmentObjectDto;
 import org.example.projectCom.domain.mapper.ObjectMapperDto;
 import org.example.projectCom.domain.model.EquipmentObject;
@@ -10,6 +9,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+
 @Service
 @RequiredArgsConstructor
 public class ObjectService {

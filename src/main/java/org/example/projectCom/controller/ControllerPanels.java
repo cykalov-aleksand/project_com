@@ -51,7 +51,6 @@ public class ControllerPanels {
                                            Model model) {
 
 
-
         List<PanelDto> panels = cachePanelService.findPanelsIdObject(id);
         //List<PanelDto> panels = panelsService.findPanelsIdObject(id);
         model.addAttribute("availableNames", PanelNameOption.values());
@@ -254,6 +253,7 @@ public class ControllerPanels {
         }
         return redirectToEdit(objectId);
     }
+
     @PostMapping("/panels/test/{id}")
     public String runPanelTest(@PathVariable Long id,
                                @RequestParam Long objectId,
@@ -267,7 +267,6 @@ public class ControllerPanels {
                 return redirectToEdit(objectId);
             }
 
-            // ВАЖНО: используем question — он делает реальную отправку и ждёт результат
             String statusText = panelTestService.question(id, objectId);
 
             // Превращаем строку из question в PanelTestResult, чтобы UI не ломался

@@ -28,7 +28,7 @@ public class PayloadBuffer {
 
     public PayloadBuffer putUInt16(String name, int value) {
         int offset = struct.offsetOf(name);
-        data[offset+1] = (byte) ((value >> 8) & 0xFF); // старший байт — первым
+        data[offset + 1] = (byte) ((value >> 8) & 0xFF); // старший байт — первым
         data[offset] = (byte) (value & 0xFF);        // младший — вторым
         return this;
     }
@@ -51,6 +51,6 @@ public class PayloadBuffer {
     }
 
     public byte[] build() {
-       return data;
+        return data;
     }
 }

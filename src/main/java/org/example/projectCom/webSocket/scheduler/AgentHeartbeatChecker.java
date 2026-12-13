@@ -33,7 +33,10 @@ public class AgentHeartbeatChecker {
             WebSocketSession s = registry.get(username);
             if (s != null) {
                 boolean removed = registry.unregister(username, s);
-                try { s.close(); } catch (IOException ignored) { }
+                try {
+                    s.close();
+                } catch (IOException ignored) {
+                }
                 if (!removed) {
                     return;   // в реестре уже новая сессия — агент переподключился, не трогаем
                 }
