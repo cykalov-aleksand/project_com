@@ -30,9 +30,12 @@ class AgentTransportTest {
     // кадр обязан быть не короче 6 байт — иначе FrameEcho.matches вернёт false по длине
     private static final byte[] FRAME = {0x55, 0x01, 0x02, 0x7A, 0x00, 0x0D};
 
-    @Mock private AgentSessionRegistry registry;
-    @Mock private PanelFrameBuilder frames;
-    @Mock private WebSocketSession session;
+    @Mock
+    private AgentSessionRegistry registry;
+    @Mock
+    private PanelFrameBuilder frames;
+    @Mock
+    private WebSocketSession session;
 
     private AgentTransport transport;
     private final ObjectMapper json = new ObjectMapper();
@@ -66,6 +69,7 @@ class AgentTransportTest {
         verify(frames, never()).buildWrite(any());
         verify(session, never()).sendMessage(any());
     }
+
     @Test
     @DisplayName("Сессия есть, но закрыта: тоже PORT_CLOSED")
     void closedSessionReturnsPortClosed() throws Exception {
@@ -162,7 +166,9 @@ class AgentTransportTest {
 
     // ---------- Вспомогательное ----------
 
-    /** Разбирает исходящий JSON и «отвечает» агентом — как это сделал бы реальный AgentSocketHandler */
+    /**
+     * Разбирает исходящий JSON и «отвечает» агентом — как это сделал бы реальный AgentSocketHandler
+     */
     private Void completeFromMessage(TextMessage message, byte[] echo) {
         try {
             JsonNode node = json.readTree(message.getPayload());

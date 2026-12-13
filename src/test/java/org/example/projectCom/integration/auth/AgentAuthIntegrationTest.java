@@ -53,7 +53,7 @@ class AgentAuthIntegrationTest {
         }
 
         @Override
-        public void afterConnectionClosed(@NonNull WebSocketSession s,@NonNull CloseStatus status) {
+        public void afterConnectionClosed(@NonNull WebSocketSession s, @NonNull CloseStatus status) {
             closeStatus = status;
             incoming.add("__CLOSED__");
         }
@@ -106,6 +106,7 @@ class AgentAuthIntegrationTest {
                 "Ожидался AUTH_OK, получено: " + response);
         assertEquals(username, response.substring("AUTH_OK:".length()));
     }
+
     @Test
     void ping_afterAuth_receivesPong() throws Exception {
         CollectingHandler client = connect();

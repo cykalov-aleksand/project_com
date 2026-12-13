@@ -24,6 +24,7 @@ import static org.mockito.Mockito.when;
 class AppUserDetailsServiceTest {
 
     private static final String USERNAME = "admin";
+    private static final String PASSWORD = "$2a$10$hash...";
 
     @Mock
     AppUserRepository repo;
@@ -35,11 +36,11 @@ class AppUserDetailsServiceTest {
         service = new AppUserDetailsService(repo);
     }
 
-    private static AppUser user(String username, String password, String role) {
+    private static AppUser user() {
         AppUser user = new AppUser();
-        user.setUsername(username);
-        user.setPassword(password);
-        user.setRole(role);
+        user.setUsername(USERNAME);
+        user.setPassword(PASSWORD);
+        user.setRole("ADMIN");
         return user;
     }
 
@@ -47,12 +48,12 @@ class AppUserDetailsServiceTest {
     @DisplayName("пользователь найден — UserDetails собран из сущности")
     void buildsUserDetailsFromEntity() {
         when(repo.findByUsername(USERNAME))
-                .thenReturn(Optional.of(user(USERNAME, "$2a$10$hash...", "ADMIN")));
+                .thenReturn(Optional.of(user()));
 
         UserDetails details = service.loadUserByUsername(USERNAME);
 
         assertThat(details.getUsername()).isEqualTo(USERNAME);
-        assertThat(details.getPassword()).isEqualTo("$2a$10$hash...");
+        assertThat(details.getPassword()).isEqualTo(PASSWORD);
         assertThat(details.getAuthorities())
                 .extracting(GrantedAuthority::getAuthority)
                 .containsExactly("ROLE_ADMIN"); // builder сам добавил префикс

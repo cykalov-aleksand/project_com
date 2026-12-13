@@ -25,7 +25,8 @@ class AgentSessionRegistryTest {
 
     @Mock
     private WebSocketSession session1;
-    @Mock private WebSocketSession session2;
+    @Mock
+    private WebSocketSession session2;
 
     private AgentSessionRegistry registry;
 
@@ -146,6 +147,7 @@ class AgentSessionRegistryTest {
         assertFalse(registry.unregister(USER, session1)); // закрытие старой сессии доехало сюда позже
         assertSame(session2, registry.get(USER));
     }
+
     @Test
     @DisplayName("Конкурентные register/unregister не роняют реестр и не теряют сессию")
     void concurrentRegisterUnregister() throws Exception {

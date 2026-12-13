@@ -60,7 +60,9 @@ class PanelOutputSwitchCacheImlTest {
         return p;
     }
 
-    /** Собирает сохранённый кадр (ключ + маски) и возвращает его hex-представление. */
+    /**
+     * Собирает сохранённый кадр (ключ + маски) и возвращает его hex-представление.
+     */
     private String configHex(OutputOption... options) {
         byte[] payload = OutputUtils.buildPayload(
                 PanelNameOption.PANEL_OUTPUT_SWITCHING,

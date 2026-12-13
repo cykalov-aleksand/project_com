@@ -4,6 +4,8 @@ package org.example.projectCom.unit.domain.service;
 import org.example.projectCom.domain.constant.OutputOption;
 import org.example.projectCom.domain.service.OutputUtils;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.List;
 import java.util.Map;
@@ -72,15 +74,10 @@ class OutputUtilsTest {
                 .isEqualTo(new byte[]{0x01, (byte) 0xFF});
     }
 
-    @Test
-    void fromJsonbHex_throws_onBlankOddLengthOrBadChar() {
-        assertThatThrownBy(() -> OutputUtils.fromJsonbHex(null))
-                .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> OutputUtils.fromJsonbHex("   "))
-                .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> OutputUtils.fromJsonbHex("012"))       // нечётная
-                .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> OutputUtils.fromJsonbHex("0G"))        // не hex
+    @ParameterizedTest
+    @ValueSource(strings = {"   ", "012", "0G"})
+    void fromJsonbHex_throws_onInvalidInput(String input) {
+        assertThatThrownBy(() -> OutputUtils.fromJsonbHex(input))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 

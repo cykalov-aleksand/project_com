@@ -30,8 +30,8 @@ class PayloadBufferTest {
 
     private MessageStructure struct() {
         return new MessageStructure("test-frame", List.of(
-                new FildSpec("key",     FildType.UNIT8,          1),
-                new FildSpec("freq",    FildType.UNIT16,         2),
+                new FildSpec("key", FildType.UNIT8, 1),
+                new FildSpec("freq", FildType.UNIT16, 2),
                 new FildSpec("outputs", FildType.OUTPUTS_BITMASK, 5)));
     }
 
@@ -192,6 +192,7 @@ class PayloadBufferTest {
     void buildReturnsFullSize() {
         assertEquals(TOTAL_SIZE, buffer.build().length);
     }
+
     @Test
     @DisplayName("FildSpec с нулевым или отрицательным размером — IllegalArgumentException")
     void fieldSpecInvalidSizeThrows() {

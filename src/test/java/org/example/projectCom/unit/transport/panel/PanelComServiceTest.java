@@ -34,8 +34,10 @@ class PanelComServiceTest {
 
 
     private static final PanelNameOption GENERATOR = PanelNameOption.PANEL_GENERATION_1;
-    @Mock private PanelServiceCache cache;
-    @Mock private TransportRouter transportRouter;
+    @Mock
+    private PanelServiceCache cache;
+    @Mock
+    private TransportRouter transportRouter;
     @Mock
     private PanelTransport transport;
 
@@ -48,7 +50,9 @@ class PanelComServiceTest {
 
     // ---------- Вспомогательное ----------
 
-    /** Адаптируй под свой способ создания PanelDto: конструктор, builder или сеттеры. */
+    /**
+     * Адаптируй под свой способ создания PanelDto: конструктор, builder или сеттеры.
+     */
     private PanelDto panel(Long id, PanelNameOption type, String condition) {
         PanelDto dto = new PanelDto();
         dto.setId(id);
@@ -57,7 +61,9 @@ class PanelComServiceTest {
         return dto;
     }
 
-    /** Одиночный успешный обмен для указанной панели. */
+    /**
+     * Одиночный успешный обмен для указанной панели.
+     */
     private void stubDelivered(Long panelId) {
         when(transportRouter.current()).thenReturn(transport);
         when(transport.writePanelAsync(eq(panelId), any()))
@@ -123,8 +129,8 @@ class PanelComServiceTest {
     @DisplayName("question: генератор — порядок вывод → синхронизация → генератор")
     void question_generatorChainOrder() {
         PanelDto output = panel(1L, PanelNameOption.PANEL_OUTPUT_SWITCHING, "0x55");
-        PanelDto sync   = panel(2L, PanelNameOption.PANEL_SYNCHRONIZATION, "0x66");
-        PanelDto gen    = panel(3L, GENERATOR, "0x77");
+        PanelDto sync = panel(2L, PanelNameOption.PANEL_SYNCHRONIZATION, "0x66");
+        PanelDto gen = panel(3L, GENERATOR, "0x77");
         when(cache.getPanelDtoById(anyLong())).thenAnswer(inv -> {
             Long id = inv.getArgument(0);
             return id == 1L ? output : id == 2L ? sync : gen;
@@ -235,8 +241,8 @@ class PanelComServiceTest {
     @DisplayName("sendObjectPanels: порядок вывод → синхронизация → остальные; часть упала — «частично»")
     void sendObjectPanels_orderAndPartialFailure() {
         PanelDto output = panel(1L, PanelNameOption.PANEL_OUTPUT_SWITCHING, "0x55");
-        PanelDto sync   = panel(2L, PanelNameOption.PANEL_SYNCHRONIZATION, "0x66");
-        PanelDto gen    = panel(3L, GENERATOR, "0x77");
+        PanelDto sync = panel(2L, PanelNameOption.PANEL_SYNCHRONIZATION, "0x66");
+        PanelDto gen = panel(3L, GENERATOR, "0x77");
         // в кэше панели лежат «вперемешку» — сервис обязан выстроить их сам
         when(cache.findPanelsIdObject(OBJECT_ID)).thenReturn(List.of(gen, sync, output));
         when(cache.getPanelDtoById(anyLong())).thenAnswer(inv -> {

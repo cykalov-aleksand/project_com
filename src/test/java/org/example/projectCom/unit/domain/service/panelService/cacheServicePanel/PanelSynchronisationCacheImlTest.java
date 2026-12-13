@@ -42,10 +42,10 @@ class PanelSynchronisationCacheImlTest {
 
     // ---------- помощники ----------
 
-    private PanelDto dto(Long id, Long objectId, PanelNameOption type) {
+    private PanelDto dto(Long id, PanelNameOption type) {
         PanelDto dto = new PanelDto();
         dto.setId(id);
-        dto.setObjectId(objectId);
+        dto.setObjectId(OBJECT_ID);
         dto.setNameElement(type);
         return dto;
     }
@@ -72,7 +72,7 @@ class PanelSynchronisationCacheImlTest {
         @DisplayName("не синхронизация — исключение, БД не затрагивается вовсе")
         void rejectsNonSyncPanel() {
             when(cachePanelService.getPanelDtoById(PANEL_ID))
-                    .thenReturn(dto(PANEL_ID, OBJECT_ID, PanelNameOption.PANEL_OUTPUT_SWITCHING));
+                    .thenReturn(dto(PANEL_ID, PanelNameOption.PANEL_OUTPUT_SWITCHING));
 
             assertThatThrownBy(() ->
                     panelSynchronisation.save(PANEL_ID, 100, List.of("OUTPUT_1")))
@@ -88,7 +88,7 @@ class PanelSynchronisationCacheImlTest {
         @DisplayName("недопустимый делитель — исключение до обращения к свободным каналам")
         void rejectsInvalidDivisor() {
             when(cachePanelService.getPanelDtoById(PANEL_ID))
-                    .thenReturn(dto(PANEL_ID, OBJECT_ID, PanelNameOption.PANEL_SYNCHRONIZATION));
+                    .thenReturn(dto(PANEL_ID, PanelNameOption.PANEL_SYNCHRONIZATION));
 
             assertThatThrownBy(() ->
                     panelSynchronisation.save(PANEL_ID, 5001, List.of("OUTPUT_1")))
@@ -103,7 +103,7 @@ class PanelSynchronisationCacheImlTest {
         @DisplayName("занятые выходы — assertAllowed бросает, живая сущность не запрашивается")
         void rejectsOccupiedOutputs() {
             when(cachePanelService.getPanelDtoById(PANEL_ID))
-                    .thenReturn(dto(PANEL_ID, OBJECT_ID, PanelNameOption.PANEL_SYNCHRONIZATION));
+                    .thenReturn(dto(PANEL_ID, PanelNameOption.PANEL_SYNCHRONIZATION));
             when(cachePanelService.listCheckboxPanelId(OBJECT_ID, PANEL_ID))
                     .thenReturn(List.of(OutputOption.OUTPUT_1));
             doThrow(new IllegalArgumentException("Выбраны занятые другими панелями выходы"))
@@ -124,7 +124,7 @@ class PanelSynchronisationCacheImlTest {
         @DisplayName("валидный выбор — persist вызван с живой сущностью, кадром и objectId из кэша")
         void persistsThroughCacheWithCorrectArguments() {
             when(cachePanelService.getPanelDtoById(PANEL_ID))
-                    .thenReturn(dto(PANEL_ID, OBJECT_ID, PanelNameOption.PANEL_SYNCHRONIZATION));
+                    .thenReturn(dto(PANEL_ID, PanelNameOption.PANEL_SYNCHRONIZATION));
             when(cachePanelService.listCheckboxPanelId(OBJECT_ID, PANEL_ID))
                     .thenReturn(List.of(OutputOption.OUTPUT_1, OutputOption.OUTPUT_2,
                             OutputOption.OUTPUT_3));
@@ -155,7 +155,7 @@ class PanelSynchronisationCacheImlTest {
         @DisplayName("пустой выбор легален — persist вызывается")
         void allowsEmptySelection() {
             when(cachePanelService.getPanelDtoById(PANEL_ID))
-                    .thenReturn(dto(PANEL_ID, OBJECT_ID, PanelNameOption.PANEL_SYNCHRONIZATION));
+                    .thenReturn(dto(PANEL_ID, PanelNameOption.PANEL_SYNCHRONIZATION));
             when(cachePanelService.listCheckboxPanelId(OBJECT_ID, PANEL_ID))
                     .thenReturn(List.of(OutputOption.OUTPUT_1));
             when(panelsService.getPanelById(PANEL_ID)).thenReturn(livePanel());
@@ -166,6 +166,7 @@ class PanelSynchronisationCacheImlTest {
             verify(cachePanelService).persist(any(), any(), any());
         }
     }
+
     @Nested
     @DisplayName("delete")
     class Delete {
@@ -174,11 +175,11 @@ class PanelSynchronisationCacheImlTest {
         @DisplayName("на объекте есть генераторы — удаление запрещено, deletePanel не вызывается")
         void refusesWhenGeneratorsExist() {
             when(cachePanelService.getPanelDtoById(PANEL_ID))
-                    .thenReturn(dto(PANEL_ID, OBJECT_ID, PanelNameOption.PANEL_SYNCHRONIZATION));
+                    .thenReturn(dto(PANEL_ID, PanelNameOption.PANEL_SYNCHRONIZATION));
             when(cachePanelService.findPanelsIdObject(OBJECT_ID))
                     .thenReturn(List.of(
-                            dto(30L, OBJECT_ID, PanelNameOption.PANEL_GENERATION_1),
-                            dto(31L, OBJECT_ID, PanelNameOption.PANEL_GENERATION_2)));
+                            dto(30L, PanelNameOption.PANEL_GENERATION_1),
+                            dto(31L, PanelNameOption.PANEL_GENERATION_2)));
 
             assertThatThrownBy(() -> panelSynchronisation.delete(PANEL_ID))
                     .isInstanceOf(PanelValidationException.class)
@@ -191,7 +192,7 @@ class PanelSynchronisationCacheImlTest {
         @DisplayName("генераторов нет — удаление уходит в кэш-сервис, его результат возвращается")
         void deletesThroughCacheService() {
             when(cachePanelService.getPanelDtoById(PANEL_ID))
-                    .thenReturn(dto(PANEL_ID, OBJECT_ID, PanelNameOption.PANEL_SYNCHRONIZATION));
+                    .thenReturn(dto(PANEL_ID, PanelNameOption.PANEL_SYNCHRONIZATION));
             when(cachePanelService.findPanelsIdObject(OBJECT_ID)).thenReturn(List.of());
             when(cachePanelService.deletePanel(PANEL_ID)).thenReturn(OBJECT_ID);
 
@@ -205,9 +206,9 @@ class PanelSynchronisationCacheImlTest {
         @DisplayName("сестринская панель синхронизации не блокирует удаление")
         void ignoresNonGeneratorSiblings() {
             when(cachePanelService.getPanelDtoById(PANEL_ID))
-                    .thenReturn(dto(PANEL_ID, OBJECT_ID, PanelNameOption.PANEL_SYNCHRONIZATION));
+                    .thenReturn(dto(PANEL_ID, PanelNameOption.PANEL_SYNCHRONIZATION));
             when(cachePanelService.findPanelsIdObject(OBJECT_ID))
-                    .thenReturn(List.of(dto(21L, OBJECT_ID, PanelNameOption.PANEL_SYNCHRONIZATION)));
+                    .thenReturn(List.of(dto(21L, PanelNameOption.PANEL_SYNCHRONIZATION)));
             when(cachePanelService.deletePanel(PANEL_ID)).thenReturn(OBJECT_ID);
 
             panelSynchronisation.delete(PANEL_ID);

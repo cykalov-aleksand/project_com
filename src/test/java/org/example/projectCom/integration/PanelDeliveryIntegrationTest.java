@@ -57,6 +57,7 @@ class PanelDeliveryIntegrationTest {
 
     private final ObjectMapper mapper = new ObjectMapper();
     private static final String AGENT_PATH = "/agent-ws";
+    private static final long CONDITION_TIMEOUT_MS = 3000;
 
     private static class CollectingHandler extends TextWebSocketHandler {
         final BlockingQueue<String> incoming = new LinkedBlockingQueue<>();
@@ -69,12 +70,14 @@ class PanelDeliveryIntegrationTest {
             session = s;
             connected.countDown();
         }
+
         @Override
         protected void handleTextMessage(@NonNull WebSocketSession s, @NonNull TextMessage m) {
             incoming.add(m.getPayload());
         }
+
         @Override
-        public void afterConnectionClosed(@NonNull WebSocketSession s,@NonNull CloseStatus st) {
+        public void afterConnectionClosed(@NonNull WebSocketSession s, @NonNull CloseStatus st) {
             closeStatus = st;
             incoming.add("__CLOSED__");
         }
@@ -106,7 +109,10 @@ class PanelDeliveryIntegrationTest {
     void tearDown() {
         SecurityContextHolder.clearContext();
         if (agent != null && agent.session != null && agent.session.isOpen()) {
-            try { agent.session.close(); } catch (Exception ignored) {}
+            try {
+                agent.session.close();
+            } catch (Exception ignored) {
+            }
         }
         // Панели удалятся каскадом вместе с объектом (cascade = ALL, orphanRemoval = true)
         if (objectId != null) {
@@ -116,7 +122,9 @@ class PanelDeliveryIntegrationTest {
         }
     }
 
-    /** Подготовка: объект + панель вывода с hex-полезной нагрузкой. */
+    /**
+     * Подготовка: объект + панель вывода с hex-полезной нагрузкой.
+     */
     private void preparePanel() {
         EquipmentObject object = new EquipmentObject();
         object.setName("Тестовый объект " + System.nanoTime());
@@ -170,6 +178,7 @@ class PanelDeliveryIntegrationTest {
             assertTrue(result.contains("Передано"), "Ожидался успех, получено: " + result);
         }
     }
+
     @Test
     void panelToDisconnectedAgent_failsFast() {
         String username = "test-agent-" + System.nanoTime();
@@ -187,6 +196,7 @@ class PanelDeliveryIntegrationTest {
             SecurityContextHolder.clearContext();
         }
     }
+
     @Test
     void agentReconnect_afterClose_registryAndDeliveryRestored() throws Exception {
         String username = "test-agent-reconnect-" + System.nanoTime();
@@ -204,7 +214,7 @@ class PanelDeliveryIntegrationTest {
 
         // 3. Ждём, пока хендлер обработает закрытие и вычистит registry
         assertEventually(() -> assertFalse(registry.isConnected(username),
-                "Сессия осталась в registry после закрытия"), 3000);
+                "Сессия осталась в registry после закрытия"));
 
         // 4. Проверка поведения: агент offline — доставка мгновенно вернёт отказ
         SecurityContextHolder.getContext().setAuthentication(
@@ -249,9 +259,12 @@ class PanelDeliveryIntegrationTest {
         }
     }
 
-    /** Поллинг вместо sleep: условие должно выполниться не позже timeout мс. */
-       private void assertEventually(Runnable assertion, long timeoutMillis) throws InterruptedException {
-        long deadline = System.currentTimeMillis() + timeoutMillis;
+    /**
+     * Поллинг вместо sleep: условие должно выполниться не позже timeout мс.
+     */
+    @SuppressWarnings("BusyWait")
+    private void assertEventually(Runnable assertion) throws InterruptedException {
+        long deadline = System.currentTimeMillis() + CONDITION_TIMEOUT_MS;
         AssertionError last = null;
         while (System.currentTimeMillis() < deadline) {
             try {
@@ -263,8 +276,8 @@ class PanelDeliveryIntegrationTest {
             }
         }
         throw last != null
-                ? new AssertionError("Условие не выполнилось за " + timeoutMillis + " мс; последняя ошибка: " + last.getMessage(), last)
-                : new AssertionError("Условие не выполнилось за " + timeoutMillis + " мс (ни одной проверки не выполнено)");
+                ? new AssertionError("Условие не выполнилось за " + CONDITION_TIMEOUT_MS + " мс; последняя ошибка: " + last.getMessage(), last)
+                : new AssertionError("Условие не выполнилось за " + CONDITION_TIMEOUT_MS + " мс (ни одной проверки не выполнено)");
     }
 
     @Test
@@ -283,14 +296,14 @@ class PanelDeliveryIntegrationTest {
 
         // 3. Старая сессия закрывается (сервером или клиентом — ждём её закрытие)
         assertEventually(() -> assertFalse(first.session.isOpen(),
-                "Старая сессия не была закрыта при вытеснении"), 3000);
+                "Старая сессия не была закрыта при вытеснении"));
 
         // 4. Закрытие старой сессии не должно вычистить новую из registry
         assertEventually(() -> {
             assertTrue(registry.isConnected(username),
                     "Закрытие старой сессии удалило новую из registry — сломана защита от вытеснения");
             assertTrue(second.session.isOpen(), "Новая сессия не должна была закрыться");
-        }, 3000);
+        });
 
         // 5. Доставка должна уйти именно во ВТОРОГО клиента
         try (ExecutorService executor = Executors.newSingleThreadExecutor()) {
@@ -323,6 +336,7 @@ class PanelDeliveryIntegrationTest {
                     "Первый (закрытый) клиент получил команду: " + leftover);
         }
     }
+
     @Test
     void silentAgent_threeAttemptsThenNoResponse() throws Exception {
         String username = "test-agent-silent-" + System.nanoTime();
@@ -362,5 +376,6 @@ class PanelDeliveryIntegrationTest {
             assertTrue(result.contains("не ответил за 3 попыток"),
                     "Ожидалось сообщение о трёх безуспешных попытках, получено: " + result);
         }
-    }}
+    }
+}
 
