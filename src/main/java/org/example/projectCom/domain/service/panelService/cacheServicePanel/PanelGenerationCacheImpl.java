@@ -19,7 +19,7 @@ import java.util.List;
 @Service
 @Primary
 @RequiredArgsConstructor
-public class PanelGenerationCacheIml implements PanelGeneration {
+public class PanelGenerationCacheImpl implements PanelGeneration {
     private final PanelsService panelsService;
     private final PanelServiceCache cachePanelService;
 

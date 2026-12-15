@@ -6,7 +6,7 @@ import org.example.projectCom.domain.model.EquipmentObject;
 import org.example.projectCom.domain.model.Panels;
 import org.example.projectCom.domain.repository.PanelsRepository;
 import org.example.projectCom.domain.service.OutputUtils;
-import org.example.projectCom.domain.service.panelService.service.PanelSynchronisationIml;
+import org.example.projectCom.domain.service.panelService.service.PanelSynchronisationImpl;
 import org.example.projectCom.domain.service.panelService.service.PanelsService;
 import org.example.projectCom.errors.PanelValidationException;
 import org.junit.jupiter.api.DisplayName;
@@ -35,7 +35,7 @@ class PanelSynchronisationImlTest {
     private PanelsRepository panelsRepository;
 
     @InjectMocks
-    private PanelSynchronisationIml panelSynchronisation;
+    private PanelSynchronisationImpl panelSynchronisation;
 
     private static final Long PANEL_ID = 20L;
     private static final Long OBJECT_ID = 5L;

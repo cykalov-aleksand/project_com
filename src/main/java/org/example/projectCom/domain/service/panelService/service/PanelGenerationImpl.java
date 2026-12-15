@@ -16,7 +16,7 @@ import java.util.List;
 
 @Service
 @RequiredArgsConstructor
-public class PanelGenerationIml implements PanelGeneration {
+public class PanelGenerationImpl implements PanelGeneration {
     private final PanelsService panelsService;
     private final PanelsRepository panelsRepository;
 

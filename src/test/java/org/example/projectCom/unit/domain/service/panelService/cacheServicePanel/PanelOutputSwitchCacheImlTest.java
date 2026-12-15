@@ -5,7 +5,7 @@ import org.example.projectCom.domain.constant.OutputOption;
 import org.example.projectCom.domain.constant.PanelNameOption;
 import org.example.projectCom.domain.model.Panels;
 import org.example.projectCom.domain.service.OutputUtils;
-import org.example.projectCom.domain.service.panelService.cacheServicePanel.PanelOutputSwitchCacheIml;
+import org.example.projectCom.domain.service.panelService.cacheServicePanel.PanelOutputSwitchCacheImpl;
 import org.example.projectCom.domain.service.panelService.cacheServicePanel.PanelServiceCache;
 import org.example.projectCom.errors.PanelValidationException;
 import org.example.projectCom.domain.service.panelService.service.PanelsService;
@@ -37,7 +37,7 @@ class PanelOutputSwitchCacheImlTest {
     private PanelServiceCache cachePanelService;
 
     @InjectMocks
-    private PanelOutputSwitchCacheIml panelOutputSwitch;
+    private PanelOutputSwitchCacheImpl panelOutputSwitch;
 
     private static final Long PANEL_ID = 10L;
     private static final Long OBJECT_ID = 5L;

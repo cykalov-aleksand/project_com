@@ -5,7 +5,7 @@ import org.example.projectCom.domain.constant.OutputOption;
 import org.example.projectCom.domain.constant.PanelNameOption;
 import org.example.projectCom.domain.model.Panels;
 import org.example.projectCom.domain.service.OutputUtils;
-import org.example.projectCom.domain.service.panelService.cacheServicePanel.PanelGenerationCacheIml;
+import org.example.projectCom.domain.service.panelService.cacheServicePanel.PanelGenerationCacheImpl;
 import org.example.projectCom.domain.service.panelService.cacheServicePanel.PanelServiceCache;
 import org.example.projectCom.errors.NoFreeOutputsException;
 import org.example.projectCom.domain.service.panelService.service.PanelsService;
@@ -38,7 +38,7 @@ class PanelGenerationCacheImlTest {
     private PanelServiceCache cachePanelService;
 
     @InjectMocks
-    private PanelGenerationCacheIml panelGeneration;
+    private PanelGenerationCacheImpl panelGeneration;
 
     // ---------- помощники ----------
 

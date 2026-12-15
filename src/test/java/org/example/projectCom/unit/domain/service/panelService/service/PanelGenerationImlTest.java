@@ -5,7 +5,7 @@ import org.example.projectCom.domain.constant.PanelNameOption;
 import org.example.projectCom.domain.model.EquipmentObject;
 import org.example.projectCom.domain.model.Panels;
 import org.example.projectCom.domain.repository.PanelsRepository;
-import org.example.projectCom.domain.service.panelService.service.PanelGenerationIml;
+import org.example.projectCom.domain.service.panelService.service.PanelGenerationImpl;
 import org.example.projectCom.domain.service.panelService.service.PanelsService;
 import org.example.projectCom.errors.NoFreeOutputsException;
 import org.example.projectCom.errors.PanelValidationException;
@@ -34,7 +34,7 @@ class PanelGenerationImlTest {
     private PanelsRepository panelsRepository;
 
     @InjectMocks
-    private PanelGenerationIml panelGeneration;
+    private PanelGenerationImpl panelGeneration;
 
     // ---------- помощники ----------
 

@@ -49,10 +49,7 @@ public class ControllerPanels {
     @GetMapping("/panels/edit/{id}/{name}")
     public String showEditPanelsNameObject(@PathVariable Long id, @PathVariable String name,
                                            Model model) {
-
-
         List<PanelDto> panels = cachePanelService.findPanelsIdObject(id);
-        //List<PanelDto> panels = panelsService.findPanelsIdObject(id);
         model.addAttribute("availableNames", PanelNameOption.values());
         model.addAttribute("panels", panels);
         model.addAttribute("objectName", name);
@@ -182,14 +179,9 @@ public class ControllerPanels {
                                 @RequestParam(required = false) List<String> outputs,
                                 RedirectAttributes redirectAttributes) {
         try {
-            // LoggingSerialSender loggingSerialSender=new LoggingSerialSender();
             Panels savedPanel = panelGeneration.save(panelId, outputs);
-
             // Из свежей панели берём hex-строку и превращаем в байты
             byte[] payload = OutputUtils.fromJsonbHex(savedPanel.getOutputsJsonString());
-
-            // Отправляем в порт (пока через заглушку)
-            //loggingSerialSender.send(payload);
             portService.writePanelAsync(panelId, payload);
             redirectAttributes.addFlashAttribute("successMessage",
                     "Панель генератора настроена");
@@ -209,7 +201,6 @@ public class ControllerPanels {
                 + panel.getNameElement().getDisplayName() + " c ID=" + panelId);
         model.addAttribute("panel", panel);
         String status = portService.getStatus(panelId);
-        System.err.println(status);
         model.addAttribute("portStatus", status);
         model.addAttribute("objectId", panel.getObjectId());
         model.addAttribute("outputGroups", cachePanelService.buildOutputGrid(panelId));
@@ -268,8 +259,6 @@ public class ControllerPanels {
             }
 
             String statusText = panelTestService.question(id, objectId);
-
-            // Превращаем строку из question в PanelTestResult, чтобы UI не ломался
             PanelTestResult result;
             if (statusText.startsWith("Передано")) {
                 result = PanelTestResult.ok(statusText);

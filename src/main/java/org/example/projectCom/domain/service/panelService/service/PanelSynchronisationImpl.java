@@ -20,7 +20,7 @@ import static org.example.projectCom.domain.constant.PanelNameOption.PANEL_SYNCH
 
 @Service
 @RequiredArgsConstructor
-public class PanelSynchronisationIml implements PanelSynchronisation {
+public class PanelSynchronisationImpl implements PanelSynchronisation {
     private final PanelsService panelsService;
     private final PanelsRepository panelsRepository;
 

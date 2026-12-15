@@ -81,7 +81,6 @@ public class ControllerElement {
     @GetMapping("/edit/{id}")
     public String showEditForm(@PathVariable Long id, Model model) {
         EquipmentObjectDto dto = panelService.findById(id);
-        System.out.println(dto);
         model.addAttribute("objectDto", dto);
         return "create-object";
     }

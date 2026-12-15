@@ -6,7 +6,7 @@ import org.example.projectCom.domain.model.EquipmentObject;
 import org.example.projectCom.domain.model.Panels;
 import org.example.projectCom.domain.repository.PanelsRepository;
 import org.example.projectCom.domain.service.OutputUtils;
-import org.example.projectCom.domain.service.panelService.service.PanelOutputSwitchIml;
+import org.example.projectCom.domain.service.panelService.service.PanelOutputSwitchImpl;
 import org.example.projectCom.domain.service.panelService.service.PanelsService;
 import org.example.projectCom.errors.PanelValidationException;
 import org.junit.jupiter.api.DisplayName;
@@ -36,7 +36,7 @@ class PanelOutputSwitchImlTest {
     private PanelsRepository panelsRepository;
 
     @InjectMocks
-    private PanelOutputSwitchIml panelOutputSwitch;
+    private PanelOutputSwitchImpl panelOutputSwitch;
 
     private static final Long PANEL_ID = 10L;
     private static final Long OBJECT_ID = 5L;

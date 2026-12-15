@@ -6,7 +6,7 @@ import org.example.projectCom.domain.constant.PanelNameOption;
 import org.example.projectCom.domain.model.Panels;
 import org.example.projectCom.domain.service.OutputUtils;
 import org.example.projectCom.domain.service.panelService.cacheServicePanel.PanelServiceCache;
-import org.example.projectCom.domain.service.panelService.cacheServicePanel.PanelSynchronisationCacheIml;
+import org.example.projectCom.domain.service.panelService.cacheServicePanel.PanelSynchronisationCacheImpl;
 import org.example.projectCom.errors.PanelValidationException;
 import org.example.projectCom.domain.service.panelService.service.PanelsService;
 import org.junit.jupiter.api.DisplayName;
@@ -35,7 +35,7 @@ class PanelSynchronisationCacheImlTest {
     private PanelServiceCache cachePanelService;
 
     @InjectMocks
-    private PanelSynchronisationCacheIml panelSynchronisation;
+    private PanelSynchronisationCacheImpl panelSynchronisation;
 
     private static final Long PANEL_ID = 20L;
     private static final Long OBJECT_ID = 5L;
