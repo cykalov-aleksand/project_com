@@ -190,7 +190,7 @@ class PanelDeliveryIntegrationTest {
     }
 
     /**
-     * проверка отрицательного сценария прохождения информации исходные данные - поток - агент (WebSocket канал не активен)
+     * Проверка отрицательного сценария прохождения информации исходные данные - поток - агент (WebSocket канал не активен)
      */
     @Test
     void panelToDisconnectedAgent_failsFast() {
@@ -357,7 +357,7 @@ class PanelDeliveryIntegrationTest {
     }
 
     /**
-     * агент на связи, но молчит
+     * Агент на связи, но молчит
      */
     @Test
     void silentAgent_threeAttemptsThenNoResponse() throws Exception {

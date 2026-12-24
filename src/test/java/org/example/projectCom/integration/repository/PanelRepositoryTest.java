@@ -16,11 +16,16 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 public class PanelRepositoryTest {
     @Autowired
     private ObjectRepository objectRepository;
+
+    /**
+     * Тест подтверждает корректность схемы БД и загрузку тестовых данных через data.sql,
+     * что является необходимым условием для последующих интеграционных тестов с WebSocket-агентами
+      */
     @Test
-    void schemaAndDataAreApplied(){
+    void EquipmentObjectRepositoryTest(){
         List<EquipmentObject> all=objectRepository.findAll();
         assertEquals(1,all.size(),"Ожидаем ровно одну тестовую запись из data.sql");
-        EquipmentObject odj=all.getFirst();
-        assertEquals("Test object Full",odj.getName());
+        EquipmentObject obj=all.getFirst();
+        assertEquals("Test object Full",obj.getName());
     }
 }
