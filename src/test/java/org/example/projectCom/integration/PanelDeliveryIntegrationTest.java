@@ -60,7 +60,7 @@ class PanelDeliveryIntegrationTest {
     private static final long CONDITION_TIMEOUT_MS = 3000;
 
     private static class CollectingHandler extends TextWebSocketHandler {
-        final BlockingQueue<String> incoming = new LinkedBlockingQueue<>();
+        final BlockingQueue<String> incoming = new LinkedBlockingQueue<>(); //потокобезопасная очередь входящих сообщений
         final CountDownLatch connected = new CountDownLatch(1);
         volatile WebSocketSession session;
         volatile CloseStatus closeStatus;
@@ -83,6 +83,10 @@ class PanelDeliveryIntegrationTest {
         }
     }
 
+    /**
+     * Подключение к эндпоинту агента: двойная синхронизация (get + await) закрывает окно
+     * между завершением рукопожатия на клиенте и вызовом afterConnectionEstablished на сервере.
+     */
     private CollectingHandler connect() throws Exception {
         CollectingHandler handler = new CollectingHandler();
         new StandardWebSocketClient()
@@ -93,6 +97,9 @@ class PanelDeliveryIntegrationTest {
         return handler;
     }
 
+    /**
+     * Отправляет токен первым сообщением и ждёт подтверждения AUTH_OK от сервера.
+     */
     private void authAgent(CollectingHandler agent, String username) throws Exception {
         String token = tokenService.issue(username);
         agent.session.sendMessage(new TextMessage(token));
@@ -136,6 +143,9 @@ class PanelDeliveryIntegrationTest {
         panelServiceCache.persist(panel, new byte[]{0x02, 0x01, 0x00, 0x00, 0x03, 0x00}, objectId);
     }
 
+    /**
+     * Проверка прохождения информации: исходные данные → поток → агент.
+     */
     @Test
     void panelToConnectedAgent_deliveredAndEchoMatches() throws Exception {
         String username = "test-agent-" + System.nanoTime();
@@ -179,6 +189,9 @@ class PanelDeliveryIntegrationTest {
         }
     }
 
+    /**
+     * проверка отрицательного сценария прохождения информации исходные данные - поток - агент (WebSocket канал не активен)
+     */
     @Test
     void panelToDisconnectedAgent_failsFast() {
         String username = "test-agent-" + System.nanoTime();
@@ -197,6 +210,9 @@ class PanelDeliveryIntegrationTest {
         }
     }
 
+    /**
+     * Тест переподключения канала
+     */
     @Test
     void agentReconnect_afterClose_registryAndDeliveryRestored() throws Exception {
         String username = "test-agent-reconnect-" + System.nanoTime();
@@ -280,6 +296,9 @@ class PanelDeliveryIntegrationTest {
                 : new AssertionError("Условие не выполнилось за " + CONDITION_TIMEOUT_MS + " мс (ни одной проверки не выполнено)");
     }
 
+    /**
+     * Тест для проверки того что если открыто две сессии от одного агента старая сессия закрывается и обмен данными ведется по новой сессии
+     */
     @Test
     void secondConnectionWithSameName_displacesFirstAndRegistryStaysConsistent() throws Exception {
         String username = "test-agent-displace-" + System.nanoTime();
@@ -337,6 +356,9 @@ class PanelDeliveryIntegrationTest {
         }
     }
 
+    /**
+     * агент на связи, но молчит
+     */
     @Test
     void silentAgent_threeAttemptsThenNoResponse() throws Exception {
         String username = "test-agent-silent-" + System.nanoTime();
@@ -378,4 +400,3 @@ class PanelDeliveryIntegrationTest {
         }
     }
 }
-
