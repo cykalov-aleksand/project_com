@@ -152,7 +152,15 @@ class AgentSocketHandlerTest {
 
         verifyNoInteractions(agentTransport);
     }
+    @Test
+    @DisplayName("PING после авторизации — в ответ PONG")
+    void pingReceivesPong() throws Exception {
+        WebSocketSession session = authedSession();
 
+        handler.handleTextMessage(session, new TextMessage("PING"));
+
+        verify(session).sendMessage(argThat(m -> "PONG".equals(m.getPayload())));
+    }
     // ==================== закрытие соединения ====================
 
 
@@ -234,7 +242,17 @@ class AgentSocketHandlerTest {
 
         assertThat(handler.sendToAgent(USERNAME, "CMD")).isFalse();
     }
+    @Test
+    @DisplayName("response от неаутентифицированной сессии — transport не будится")
+    void unauthenticatedResponseIgnored() throws Exception {
+        WebSocketSession session = freshSession();
 
+        handler.handleTextMessage(session,
+                new TextMessage(jsonResponse("0A1BFF")));
+
+        verify(agentTransport, never()).complete(any(), any());
+        verify(session).close(CloseStatus.POLICY_VIOLATION);
+    }
 
 }
 

@@ -155,4 +155,30 @@ class AgentAuthIntegrationTest {
             assertEquals("PONG", pong);
         }
     }
+    /**
+     * Сценарий «подмена агента»: неаутентифицированная сессия пытается отправить
+     * type=response (завершить чужой запрос) — сессия должна быть закрыта
+     * со статусом POLICY_VIOLATION (1008), ответ не доставлен в transport.
+     */
+    @Test
+    void unauthenticatedResponse_closesSessionWithPolicyViolation() throws Exception {
+        try (CollectingHandler client = connect()) {
+            try {
+                client.session.sendMessage(new TextMessage(
+                        "{\"type\":\"response\",\"requestId\":\"req-1\",\"responseHex\":\"0A1B\"}"));
+            } catch (IOException e) {
+                // сервер уже закрыл сессию, маркер закрытия всё равно придёт
+            }
+
+            String message;
+            do {
+                message = client.incoming.poll(5, TimeUnit.SECONDS);
+                assertNotNull(message, "Сессия должна закрыться после response без аутентификации");
+            } while (!"__CLOSED__".equals(message));
+
+            assertNotNull(client.closeStatus, "Статус закрытия не зафиксирован");
+            assertEquals(CloseStatus.POLICY_VIOLATION.getCode(), client.closeStatus.getCode(),
+                    "Ожидался POLICY_VIOLATION (1008), получено: " + client.closeStatus);
+        }
+    }
 }
