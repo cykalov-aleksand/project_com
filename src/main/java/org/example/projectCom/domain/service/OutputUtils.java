@@ -169,6 +169,7 @@ public final class OutputUtils {
                 .putUInt16("divisor", divisor)
                 .build();
     }
+
     /**
      * Собирает пакет конфигурации генератора: ключ типа + маски выходов.
      * Обратная операция — extractSelectedOutputs(hex, PanelNameOption)
@@ -180,6 +181,7 @@ public final class OutputUtils {
                 .putOutputs(selected)
                 .build();
     }
+
     /**
      * Преобразует список имён выходов (строки) в список OutputOption.
      * Пробелы по краям игнорируются, регистр не важен.
@@ -196,12 +198,14 @@ public final class OutputUtils {
                 .map(OutputOption::valueOf)
                 .toList();
     }
+
     /**
      * Возвращает смещение поля масок выходов в пакете для указанного типа панели.
      */
     public static int payloadOffset(PanelNameOption type) {
         return PanelStructure.of(type).structure().offsetOf("outputs");
     }
+
     /**
      * Читает выбранные выходы из пакета; смещение масок берёт из структуры
      * указанного типа панели. Пустая строка конфигурации → пустой список.

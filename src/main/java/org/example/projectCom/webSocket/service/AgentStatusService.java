@@ -17,6 +17,7 @@ public class AgentStatusService {
     // Ключ — имя пользователя (principal.getName()), значение — статус
     private final ConcurrentHashMap<String, AgentStatus> agents = new ConcurrentHashMap<>();
     private final Map<String, Long> lastActivity = new ConcurrentHashMap<>();
+
     public AgentStatusService(SimpMessagingTemplate messagingTemplate) {
         this.messagingTemplate = messagingTemplate;
     }
@@ -32,15 +33,21 @@ public class AgentStatusService {
     }
 
     // Вспомогательный класс (можно сделать статическим внутри сервиса или отдельным DTO)
-    public record AgentStatus(boolean connected, LocalDateTime lastSeen) {}
-    public record AgentStatusEvent(String username, boolean connected) {}
+    public record AgentStatus(boolean connected, LocalDateTime lastSeen) {
+    }
+
+    public record AgentStatusEvent(String username, boolean connected) {
+    }
+
     private void publish(String username, boolean connected) {
         messagingTemplate.convertAndSend("/topic/agent-status",
                 new AgentStatusEvent(username, connected));
     }
+
     public void touch(String username) {
         lastActivity.put(username, System.currentTimeMillis());
     }
+
     public List<String> findStaleUsers(long timeoutMs) {
         long now = System.currentTimeMillis();
         List<String> stale = new ArrayList<>();
@@ -55,6 +62,7 @@ public class AgentStatusService {
         lastActivity.remove(username);   // не забываем чистить время активности
         publish(username, false);
     }
+
     public boolean isStale(String username, long timeoutMs) {
         Long ts = lastActivity.get(username);
         return ts != null && System.currentTimeMillis() - ts > timeoutMs;

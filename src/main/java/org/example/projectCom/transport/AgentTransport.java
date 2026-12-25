@@ -1,6 +1,5 @@
 package org.example.projectCom.transport;
 
-import lombok.RequiredArgsConstructor;
 import org.example.projectCom.transport.protocol.ExchangeStatus;
 import org.example.projectCom.transport.protocol.PanelExchangeResult;
 import org.example.projectCom.transport.protocol.PanelFrameBuilder;
@@ -9,6 +8,7 @@ import org.example.projectCom.transport.protocol.FrameEcho;
 import org.example.projectCom.transport.panel.PanelTransport;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.web.socket.TextMessage;
@@ -18,24 +18,34 @@ import tools.jackson.databind.ObjectMapper;
 import java.time.Duration;
 import java.util.HexFormat;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.*;
 
 @Service
-@RequiredArgsConstructor
+
 public class AgentTransport implements PanelTransport {
 
     private static final Logger log = LoggerFactory.getLogger(AgentTransport.class);
     private static final int MAX_ATTEMPTS = 3;
-    private static final Duration AGENT_TIMEOUT = Duration.ofSeconds(10);
-
+    private final long agentTimeoutSeconds;
     private final AgentSessionRegistry registry;
     private final PanelFrameBuilder frames;
     private final ObjectMapper mapper; // Spring Boot даёт его готовым
 
     // requestId -> ожидание ответа
     private final Map<String, CompletableFuture<byte[]>> pending = new ConcurrentHashMap<>();
-private final Map<String,ExecutorService> executors=new ConcurrentHashMap<>();
+    private final Map<String, ExecutorService> executors = new ConcurrentHashMap<>();
+
+    public AgentTransport(@Value("${agent.exchange-timeout-seconds:10}") long agentTimeoutSeconds,
+                          AgentSessionRegistry registry, PanelFrameBuilder frames, ObjectMapper mapper) {
+        this.agentTimeoutSeconds = agentTimeoutSeconds;
+        this.registry = registry;
+        this.frames = frames;
+        this.mapper = mapper;
+    }
+
+
     // Один поток — запросы к агенту не перемешаются
     private ExecutorService executorFor(String username) {
         return executors.computeIfAbsent(username, u -> Executors.newSingleThreadExecutor(r -> {
@@ -53,16 +63,16 @@ private final Map<String,ExecutorService> executors=new ConcurrentHashMap<>();
     }
 
     private PanelExchangeResult exchange(Long panelId, byte[] payload, String username) {
-        if(!isAgentOnLine(username)){
-            return PanelExchangeResult.failure(panelId,ExchangeStatus.PORT_CLOSED,null,"Агент не подключён");
+        if (!isAgentOnLine(username)) {
+            return PanelExchangeResult.failure(panelId, ExchangeStatus.PORT_CLOSED, null, "Агент не подключён");
         }
         byte[] request = frames.buildWrite(payload);
-       for (int attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
-        WebSocketSession session = registry.get(username);
-           if (session == null || !session.isOpen()){
-            return PanelExchangeResult.failure(panelId, ExchangeStatus.PORT_CLOSED, null,
-                    "Агент не подключён");
-        }
+        for (int attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+            WebSocketSession session = registry.get(username);
+            if (session == null || !session.isOpen()) {
+                return PanelExchangeResult.failure(panelId, ExchangeStatus.PORT_CLOSED, null,
+                        "Агент не подключён");
+            }
             String requestId = UUID.randomUUID().toString();
             CompletableFuture<byte[]> future = new CompletableFuture<>();
             pending.put(requestId, future);
@@ -77,7 +87,7 @@ private final Map<String,ExecutorService> executors=new ConcurrentHashMap<>();
                     session.sendMessage(new TextMessage(json));
                 }
 
-                byte[] response = future.get(AGENT_TIMEOUT.toMillis(), TimeUnit.MILLISECONDS);
+                byte[] response = future.get(Duration.ofSeconds(agentTimeoutSeconds).toMillis(), TimeUnit.MILLISECONDS);
 
                 if (FrameEcho.matches(request, response)) {
                     log.info("Панель {}: агент подтвердил доставку (попытка {})", panelId, attempt);
@@ -105,7 +115,9 @@ private final Map<String,ExecutorService> executors=new ConcurrentHashMap<>();
                 "Агент не ответил за " + MAX_ATTEMPTS + " попыток");
     }
 
-    /** Вызывается из AgentSocketHandler, когда агент прислал ответ */
+    /**
+     * Вызывается из AgentSocketHandler, когда агент прислал ответ
+     */
     public void complete(String requestId, byte[] response) {
         CompletableFuture<byte[]> future = pending.remove(requestId);
         if (future != null) {
@@ -114,16 +126,20 @@ private final Map<String,ExecutorService> executors=new ConcurrentHashMap<>();
     }
 
     private String currentUser() {
-        return SecurityContextHolder.getContext().getAuthentication().getName();
+        return Objects.requireNonNull(
+                SecurityContextHolder.getContext().getAuthentication(),
+                "Нет аутентификации в SecurityContext").getName();
     }
 
-private boolean isAgentOnLine(String username){
-        WebSocketSession s=registry.get(username);
-        return s!=null && s.isOpen();
-}
-public void shutdownFor(String username){
-        ExecutorService ex=executors.remove(username);
-    if (ex != null) {
-        ex.shutdown();
+    private boolean isAgentOnLine(String username) {
+        WebSocketSession s = registry.get(username);
+        return s != null && s.isOpen();
     }
-}}
+
+    public void shutdownFor(String username) {
+        ExecutorService ex = executors.remove(username);
+        if (ex != null) {
+            ex.shutdown();
+        }
+    }
+}

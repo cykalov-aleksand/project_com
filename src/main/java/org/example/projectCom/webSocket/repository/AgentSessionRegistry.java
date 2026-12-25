@@ -15,9 +15,13 @@ public class AgentSessionRegistry {
     public void register(String username, WebSocketSession session) {
         WebSocketSession old = sessions.put(username, session);
         if (old != null && old.isOpen()) {
-            try { old.close(); } catch (IOException ignored) {}
+            try {
+                old.close();
+            } catch (IOException ignored) {
+            }
         }
     }
+
     /**
      * Удаляет регистрацию пользователя, только если указанная сессия — текущая.
      * Нужен для корректной обработки вытеснения: при переподключении агента новая
@@ -25,7 +29,7 @@ public class AgentSessionRegistry {
      * к установке статуса «отключён» для уже подключённого агента.
      *
      * @return true, если текущая сессия была удалена; false, если в реестре
-     *         зарегистрирована другая сессия (или пользователь не зарегистрирован)
+     * зарегистрирована другая сессия (или пользователь не зарегистрирован)
      */
     public boolean unregister(String username, WebSocketSession session) {
         return sessions.remove(username, session); // удалит, только если это та же сессия

@@ -7,7 +7,7 @@ import org.springframework.stereotype.Component;
 public class PanelFrameBuilder {
     private static final int HEADER_LEN = 6;
 
-      /**
+    /**
      * Кадр записи: payload уже содержит ключ МК в нулевом байте,
      * дальше — данные. Отправляем как есть.
      */

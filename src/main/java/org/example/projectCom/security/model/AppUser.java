@@ -20,6 +20,6 @@ public class AppUser {
     private String password;   // храним только хэш
 
     private String role;       // "ADMIN", "USER"
-    // getters/setters
+
 }
 

@@ -46,9 +46,17 @@ public class Connector {
         logConsumer.accept(java.time.LocalTime.now().withNano(0) + " " + line);
     }
 
-    public boolean isRemoteSimulator() { return portName == null; }
-    public boolean isLocalSimulator()  { return LOCAL_SIM.equals(portName); }
-    public boolean isSimulator()       { return isRemoteSimulator() || isLocalSimulator(); }
+    public boolean isRemoteSimulator() {
+        return portName == null;
+    }
+
+    public boolean isLocalSimulator() {
+        return LOCAL_SIM.equals(portName);
+    }
+
+    public boolean isSimulator() {
+        return isRemoteSimulator() || isLocalSimulator();
+    }
 
     public void start() {
         running = true;
@@ -64,6 +72,7 @@ public class Connector {
         closed.complete(null);
     }
 
+    @SuppressWarnings("BusyWait")
     private void runLoop() {
         try {
             while (running) {
@@ -90,7 +99,8 @@ public class Connector {
                     if (!running) break;
                     log("Соединение закрыто, переподключение через 3 сек...");
                 } catch (Exception e) {
-                    log("Ошибка соединения: " + e.getMessage());
+                    Throwable cause = (e.getCause() != null) ? e.getCause() : e;
+                    log("Ошибка соединения: " + cause);
                 }
                 if (running) {
                     Thread.sleep(3000);
@@ -132,7 +142,12 @@ public class Connector {
             byte[] chunk = java.util.Arrays.copyOfRange(buf, 0, n);
             BlockingQueue<byte[]> q = serialQueue;
             if (q != null) {
-                q.offer(chunk);                       // байты ждут своего обмена
+                try {
+                    q.put(chunk);   // ждём места, байты не теряем
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    break;          // поток прерван — выходим из цикла чтения
+                }                      // байты ждут своего обмена
             } else {
                 log(">>> Данные порта без активного запроса: " + HexFormat.of().formatHex(chunk));
             }
@@ -169,27 +184,25 @@ public class Connector {
                     authOk.set(true);
                     log("Авторизация пройдена: " + msg);
                 } else if (msg.contains("\"type\":\"exchange\"")) {
-                    handleExchangeMessage(msg);              // ← наша ветка протокола обмена
-                }
-                else if (msg.equals("PONG") || msg.equals("PING")) {
+                    handleExchangeMessage(w,msg);              // ← наша ветка протокола обмена
+                } else if (msg.equals("PONG") || msg.equals("PING")) {
                     log("<<< Служебное: " + msg);   // уровень «сервер ↔ агент», в порт не отправляем
+                }  else if (isSimulator()) {
+                    Thread.ofVirtual().start(() -> {
+                        try {
+                            Thread.sleep(200);
+                        } catch (InterruptedException ignored) {
+                        }
+                        if (running) w.sendText(msg, true);
+                    });
                 } else {
-                    // старое поведение: обычный текст (тестовая ручка /api/agent/send)
-                    log("<<< Команда с сервера: " + msg);
-                    if (isSimulator()) {
-                        Thread.ofVirtual().start(() -> {
-                            try { Thread.sleep(200); } catch (InterruptedException ignored) { }
-                            WebSocket sock = ws;
-                            if (sock != null && running) sock.sendText(msg, true);
-                        });
-                    } else {
-                        writeToSerial(msg);
-                    }
+                    writeToSerial(msg);
                 }
-            }
+                }
             w.request(1);
             return null;
         }
+
         @Override
         public CompletionStage<?> onClose(WebSocket w, int code, String reason) {
             log("Соединение закрыто: " + code + " " + reason);
@@ -203,7 +216,8 @@ public class Connector {
             myClosed.complete(null);
         }
     }
-    private void handleExchangeMessage(String json) {
+
+    private void handleExchangeMessage(WebSocket w,String json) {
         String requestId = extractField(json, "requestId");
         String frameHex = extractField(json, "frameHex");
 
@@ -235,12 +249,12 @@ public class Connector {
                 } else {
                     response = serialExchange(frame);
                 }
-                sendResponse(requestId, response);
+                sendResponse(w, requestId, response);
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
             } catch (Exception e) {
                 log("Ошибка обмена " + requestId + ": " + e.getMessage());
-                sendResponse(requestId, new byte[0]); // пустой ответ = обмен не удался
+                sendResponse(w,requestId, new byte[0]); // пустой ответ = обмен не удался
             }
         });
     }
@@ -282,13 +296,13 @@ public class Connector {
         }
         return out.toByteArray();
     }
+
     // ← НОВОЕ: ответ серверу в формате протокола
-    private void sendResponse(String requestId, byte[] response) {
+    private void sendResponse(WebSocket target,String requestId, byte[] response) {
         String json = "{\"type\":\"response\",\"requestId\":\"" + requestId
                 + "\",\"responseHex\":\"" + HexFormat.of().formatHex(response) + "\"}";
         log(">>> Ответ серверу (" + response.length + " байт)");
-        WebSocket w = ws;
-        if (w != null) w.sendText(json, true);
+        if (target != null && running) target.sendText(json, true);
     }
 
     // ← НОВОЕ: простое извлечение поля из JSON без библиотек
@@ -298,8 +312,13 @@ public class Connector {
     }
 
     private void writeToSerial(String message) {
+        SerialPort p = port;
+        if (p == null || !p.isOpen()) {
+            log("Порт не открыт — команда потеряна: " + message);
+            return;
+        }
         byte[] data = message.getBytes(StandardCharsets.UTF_8);
-        port.writeBytes(data, data.length);
+        p.writeBytes(data, data.length);
     }
     // Обмен через виртуальный локальный порт: тот же путь, что с реальным COM,
 // только «железо» на другом конце — эмулятор в памяти
@@ -314,8 +333,9 @@ public class Connector {
             Thread.ofVirtual().start(() -> {
                 try {
                     Thread.sleep(150);          // имитация времени отклика устройства
-                    q.offer(emulateDevice(frame));
-                } catch (InterruptedException ignored) { }
+                    q.put(emulateDevice(frame));
+                } catch (InterruptedException ignored) {
+                }
             });
 
             return readResponse(q);             // сбор ответа — тот же код, что и с реального COM
@@ -330,6 +350,7 @@ public class Connector {
         return frame;
     }
 
+    @SuppressWarnings("BusyWait")
     private void heartbeatLoop(CompletableFuture<Void> connClosed) {
         while (running) {
             try {

@@ -1,8 +1,9 @@
 package org.example.projectCom.webSocket.handler;
 
-import org.example.projectCom.webSocket.service.AgentStatusService;
+
 import org.example.projectCom.transport.AgentTransport;
 import org.example.projectCom.webSocket.repository.AgentSessionRegistry;
+import org.example.projectCom.webSocket.service.AgentStatusService;
 import org.example.projectCom.webSocket.token.AgentTokenService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -21,8 +22,9 @@ import java.util.Map;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.*;
-
 
 @ExtendWith(MockitoExtension.class)
 class AgentSocketHandlerTest {
@@ -40,6 +42,7 @@ class AgentSocketHandlerTest {
     private AgentSocketHandler handler;
 
     private static final String USERNAME = "admin";
+    private static final String REQUEST_ID = "req-1";
 
     @BeforeEach
     void setUp() {
@@ -66,8 +69,8 @@ class AgentSocketHandlerTest {
         return session;
     }
 
-    private static String jsonResponse(String requestId, String hex) {
-        return "{\"type\":\"response\",\"requestId\":\"" + requestId
+    private static String jsonResponse(String hex) {
+        return "{\"type\":\"response\",\"requestId\":\"" + REQUEST_ID
                 + "\",\"responseHex\":\"" + hex + "\"}";
     }
 
@@ -111,7 +114,7 @@ class AgentSocketHandlerTest {
         WebSocketSession session = authedSession();
 
         handler.handleTextMessage(session,
-                new TextMessage(jsonResponse("req-1", "0A1BFF")));
+                new TextMessage(jsonResponse("0A1BFF")));
 
         verify(agentTransport).complete("req-1", new byte[]{0x0A, 0x1B, (byte) 0xFF});
     }
@@ -133,7 +136,7 @@ class AgentSocketHandlerTest {
         WebSocketSession session = authedSession();
 
         handler.handleTextMessage(session,
-                new TextMessage(jsonResponse("req-1", "ZZZZ")));
+                new TextMessage(jsonResponse("ZZZZ")));
 
         verify(agentTransport, never()).complete(any(), any());
         verify(session, never()).close(any());
@@ -149,7 +152,15 @@ class AgentSocketHandlerTest {
 
         verifyNoInteractions(agentTransport);
     }
+    @Test
+    @DisplayName("PING после авторизации — в ответ PONG")
+    void pingReceivesPong() throws Exception {
+        WebSocketSession session = authedSession();
 
+        handler.handleTextMessage(session, new TextMessage("PING"));
+
+        verify(session).sendMessage(argThat(m -> "PONG".equals(m.getPayload())));
+    }
     // ==================== закрытие соединения ====================
 
 
@@ -231,6 +242,17 @@ class AgentSocketHandlerTest {
 
         assertThat(handler.sendToAgent(USERNAME, "CMD")).isFalse();
     }
+    @Test
+    @DisplayName("response от неаутентифицированной сессии — transport не будится")
+    void unauthenticatedResponseIgnored() throws Exception {
+        WebSocketSession session = freshSession();
 
+        handler.handleTextMessage(session,
+                new TextMessage(jsonResponse("0A1BFF")));
+
+        verify(agentTransport, never()).complete(any(), any());
+        verify(session).close(CloseStatus.POLICY_VIOLATION);
+    }
 
 }
+

@@ -28,6 +28,7 @@ public class ControllerElement {
     private final PanelComService panelComService;
     private final AgentTokenService agentTokenService;
     private final AgentStatusService agentStatusService;
+
     @PostMapping("/agent/token")
     public String issueAgentToken(Principal principal, RedirectAttributes ra) {
         String token = agentTokenService.issue(principal.getName());
@@ -48,7 +49,7 @@ public class ControllerElement {
     }
 
     @GetMapping("/")
-    public String find(@RequestParam(required = false) String search, Model model,Principal principal) {
+    public String find(@RequestParam(required = false) String search, Model model, Principal principal) {
         SerialPort[] listComPort;
         try {
             listComPort = SerialPort.getCommPorts();
@@ -80,7 +81,6 @@ public class ControllerElement {
     @GetMapping("/edit/{id}")
     public String showEditForm(@PathVariable Long id, Model model) {
         EquipmentObjectDto dto = panelService.findById(id);
-        System.out.println(dto);
         model.addAttribute("objectDto", dto);
         return "create-object";
     }

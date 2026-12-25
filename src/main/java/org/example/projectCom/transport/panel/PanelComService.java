@@ -20,7 +20,7 @@ import java.util.List;
 @Service
 @RequiredArgsConstructor
 public class PanelComService {
-    private static final Logger logger= LoggerFactory.getLogger(PanelComService.class);
+    private static final Logger logger = LoggerFactory.getLogger(PanelComService.class);
     private final PanelServiceCache panelServiceCache;
     private final TransportRouter transportRouter;
 
@@ -113,6 +113,7 @@ public class PanelComService {
                 .map(PanelDto::getId)
                 .orElse(null);
     }
+
     /**
      * Отправляет все панели объекта в правильном порядке:
      * 1. Панель вывода
@@ -168,8 +169,10 @@ public class PanelComService {
         }
         return order;
     }
+
     /**
      * Отправляет одну панель и добавляет результат в logText.
+     *
      * @return true, если панель доставлена успешно
      */
     private boolean sendPanel(Long idToSend, StringBuilder logText) {
